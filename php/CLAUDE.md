@@ -158,6 +158,10 @@ Les templates sont compilés en PHP et mis en cache dans `sys_get_temp_dir()/min
   `/forum/post/{id}/edit` (auteur uniquement). Logique dans `Data::forum*()`.
 - Tables `_category` → `_forum` → `_post`. Un sujet est un `_post` sans `id_parent` (NULL ou 0) ; les réponses
   ont `id_parent` = id du sujet. `id_author` = `aa_registre.NUMERO`.
+- `id_author = 0` (`Data::FORUM_MJ`) : message du **Maître du jeu**, qui n'a pas de compte (messages insérés
+  directement en base). Affiché « Myst » (pseudo du MJ), sans numéro ni lien, avec l'avatar `assets/img/avatar/mj.png`.
+  Un auteur absent de `aa_registre` (commandant disparu) reste affiché « Inconnu » : toutes les requêtes font
+  un `LEFT JOIN aa_registre`, à conserver. Nom de l'auteur dans les listes : partiel `pages/forum/_auteur.twig`.
 - Le corps des messages est du HTML Quill (ou du BBCode pour les anciens) stocké brut et **nettoyé à l'affichage**
   par `Data::forumCorps()` : toujours passer par cette fonction avant un `|raw`.
 - Dans un sujet, chaque message a le profil de l'auteur à gauche (`Data::forumProfils`) : avatar de race

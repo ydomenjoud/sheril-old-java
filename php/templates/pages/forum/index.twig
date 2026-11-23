@@ -26,7 +26,7 @@
                             <td class="forum-dernier">
                                 {% if f.dernier %}
                                     <a href="{{ f.dernier.url }}">
-                                        <span class="race{{ f.dernier.auteur.race }}">{{ f.dernier.auteur.nom }} ({{ f.dernier.auteur.numero }})</span>
+                                        {% set auteur = f.dernier.auteur %}{% include 'pages/forum/_auteur' %}
                                         <time>{{ f.dernier.date }}</time>
                                     </a>
                                 {% else %}

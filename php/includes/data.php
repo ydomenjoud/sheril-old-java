@@ -299,30 +299,36 @@ WHERE rank_age_dor <= 5
         });
 
 
-        // 1. Forums à cibler
-        $sql_recent = "SELECT 
-                    IF(p.id_parent IS NULL OR p.id_parent = 0, p.id_post, p.id_parent) AS target_topic_id,
-                    MAX(p.id_post) AS last_post_id,
-                    MAX(p.record) AS max_record,
-                    COALESCE(p_parent.title, p.title) AS topic_title,
-                    f.name AS forum_name,
-                    f.id_forum,
-                    -- Informations sur le dernier auteur du sujet
-                    SUBSTRING_INDEX(GROUP_CONCAT(r.NOM ORDER BY p.record DESC, p.id_post DESC), ',', 1) AS NOM,
-                    SUBSTRING_INDEX(GROUP_CONCAT(r.NUMERO ORDER BY p.record DESC, p.id_post DESC), ',', 1) AS NUMERO,
-                    SUBSTRING_INDEX(GROUP_CONCAT(r.RACE ORDER BY p.record DESC, p.id_post DESC), ',', 1) AS RACE
-                FROM _post p
-                INNER JOIN _forum f ON (p.id_forum = f.id_forum)
-                LEFT JOIN _post p_parent ON (p.id_parent = p_parent.id_post)
-                LEFT JOIN aa_registre r ON (r.NUMERO = p.id_author)
-                GROUP BY target_topic_id, topic_title, forum_name, f.id_forum
-                ORDER BY max_record DESC
-                LIMIT 6";
+        // 1. Sujets les plus récemment actifs. L'auteur du dernier message est pris par son id_author
+        //    (-1 si NULL), puis joint au registre : GROUP_CONCAT ignorant les NULL, concaténer les
+        //    colonnes de aa_registre attribuerait le message au précédent auteur si le dernier
+        //    est le MJ (id_author = 0) ou un commandant disparu.
+        $sql_recent = "SELECT t.*, r.NOM, r.NUMERO, r.RACE
+                FROM (SELECT
+                        IF(p.id_parent IS NULL OR p.id_parent = 0, p.id_post, p.id_parent) AS target_topic_id,
+                        MAX(p.id_post) AS last_post_id,
+                        MAX(p.record) AS max_record,
+                        COALESCE(p_parent.title, p.title) AS topic_title,
+                        f.name AS forum_name,
+                        f.id_forum,
+                        CAST(SUBSTRING_INDEX(GROUP_CONCAT(COALESCE(p.id_author, -1) ORDER BY p.record DESC, p.id_post DESC), ',', 1) AS SIGNED) AS id_author
+                    FROM _post p
+                    INNER JOIN _forum f ON (p.id_forum = f.id_forum)
+                    LEFT JOIN _post p_parent ON (p.id_parent = p_parent.id_post)
+                    GROUP BY target_topic_id, topic_title, forum_name, f.id_forum
+                    ORDER BY max_record DESC
+                    LIMIT 6) t
+                LEFT JOIN aa_registre r ON (r.NUMERO = t.id_author)
+                ORDER BY t.max_record DESC";
 
         // 3. Exécution PDO
         $stmt_recent = $pdo->prepare($sql_recent);
         $stmt_recent->execute();
-        $recentMessages = $stmt_recent->fetchAll(PDO::FETCH_ASSOC);
+        $recentMessages = [];
+        foreach ($stmt_recent->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $row['auteur'] = self::forumAuteur($row);
+            $recentMessages[] = $row;
+        }
 
         return [
             'classements'     => $classements,
@@ -817,11 +823,32 @@ WHERE rank_age_dor <= 5
     // Colonnes d'un message + auteur, pour les requêtes du forum
     const FORUM_POST_COLS = 'p.id_post, p.id_forum, p.id_parent, p.id_author, p.title, p.record, r.NOM, r.NUMERO, r.RACE';
 
-    /** Auteur d'un message au format attendu par les templates. */
+    // id_author réservé aux messages du Maître du jeu (absent de aa_registre, messages insérés directement en base)
+    const FORUM_MJ = 0;
+
+    /** Vrai si le message (ligne avec id_author) a été posté par le Maître du jeu. */
+    private static function forumEstMj($row)
+    {
+        return $row['id_author'] !== null && (int) $row['id_author'] === self::FORUM_MJ;
+    }
+
+    /**
+     * Auteur d'un message au format attendu par les templates. 'numero' est null pour le MJ
+     * et pour un commandant disparu de aa_registre (pas de numéro ni de lien à afficher).
+     */
     private static function forumAuteur($row)
     {
-        if ($row['NUMERO'] === null) return ['nom' => 'Inconnu', 'numero' => '?', 'race' => 5];
-        return ['nom' => $row['NOM'], 'numero' => (int) $row['NUMERO'], 'race' => (int) $row['RACE']];
+        if (self::forumEstMj($row)) return ['nom' => 'Myst', 'numero' => null, 'race' => null, 'mj' => true];
+        if ($row['NUMERO'] === null) return ['nom' => 'Inconnu', 'numero' => null, 'race' => 5, 'mj' => false];
+        return ['nom' => $row['NOM'], 'numero' => (int) $row['NUMERO'], 'race' => (int) $row['RACE'], 'mj' => false];
+    }
+
+    /** Profil affiché à gauche des messages du MJ : son avatar et son nombre de messages. */
+    private static function forumProfilMj()
+    {
+        $stmt = self::$pdo->prepare('SELECT COUNT(*) FROM _post WHERE id_author = :a');
+        $stmt->execute(['a' => self::FORUM_MJ]);
+        return ['avatar' => '/assets/img/avatar/mj.png', 'race' => '', 'stats' => [], 'tour' => null, 'messages' => (int) $stmt->fetchColumn()];
     }
 
     /** Dernier message (auteur, date, lien) d'un forum ou d'un sujet. */
@@ -927,12 +954,18 @@ WHERE rank_age_dor <= 5
         if (!$rows || (int) $rows[0]['id_post'] !== (int) $id || $rows[0]['id_parent']) return null;
 
         $profils = self::forumProfils(array_map(function ($r) { return (int) $r['id_author']; }, $rows));
+        $profilMj = null;
         $messages = [];
         foreach ($rows as $row) {
+            if (self::forumEstMj($row)) {
+                $profil = $profilMj ?: ($profilMj = self::forumProfilMj());
+            } else {
+                $profil = isset($profils[(int) $row['id_author']]) ? $profils[(int) $row['id_author']] : null;
+            }
             $messages[] = [
                 'id' => (int) $row['id_post'],
                 'auteur' => self::forumAuteur($row),
-                'profil' => isset($profils[(int) $row['id_author']]) ? $profils[(int) $row['id_author']] : null,
+                'profil' => $profil,
                 'date' => format_date($row['record']),
                 'corps' => self::forumCorps($row['body']),
                 'editable' => $user && (int) $row['id_author'] === $user['numero'],

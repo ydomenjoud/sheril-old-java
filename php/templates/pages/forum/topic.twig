@@ -12,10 +12,14 @@
         <article class="card forum-message" id="post-{{ m.id }}">
             {# Profil de l'auteur, à gauche #}
             <aside class="forum-auteur">
-                <a class="forum-auteur__nom race{{ m.auteur.race }}" href="/statistiques/detail?nums={{ m.auteur.numero }}">{{ m.auteur.nom }} ({{ m.auteur.numero }})</a>
+                {% if m.auteur.numero %}
+                    <a class="forum-auteur__nom race{{ m.auteur.race }}" href="/statistiques/detail?nums={{ m.auteur.numero }}">{{ m.auteur.nom }} ({{ m.auteur.numero }})</a>
+                {% else %}
+                    <span class="forum-auteur__nom{% if m.auteur.mj %} mj{% elseif m.auteur.race !== null %} race{{ m.auteur.race }}{% endif %}">{{ m.auteur.nom }}</span>
+                {% endif %}
                 {% if m.profil %}
                     <img class="forum-auteur__avatar" src="{{ m.profil.avatar }}" alt="" width="120" height="120" loading="lazy">
-                    <span class="caption race{{ m.auteur.race }}">{{ m.profil.race }}</span>
+                    {% if m.profil.race %}<span class="caption race{{ m.auteur.race }}">{{ m.profil.race }}</span>{% endif %}
                     {% if m.profil.stats %}
                         <dl class="forum-auteur__stats">
                             {% for st in m.profil.stats %}

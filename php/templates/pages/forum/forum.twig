@@ -33,7 +33,7 @@
                         <td>
                             <a class="forum-titre" href="/forum/topic/{{ s.id }}">{{ s.titre }}</a>
                             <span class="caption">
-                                par <span class="race{{ s.auteur.race }}">{{ s.auteur.nom }} ({{ s.auteur.numero }})</span>,
+                                par {% set auteur = s.auteur %}{% include 'pages/forum/_auteur' %},
                                 <time>{{ s.date }}</time>
                             </span>
                         </td>
@@ -41,7 +41,7 @@
                         <td class="forum-dernier">
                             {% if s.dernier %}
                                 <a href="{{ s.dernier.url }}">
-                                    <span class="race{{ s.dernier.auteur.race }}">{{ s.dernier.auteur.nom }} ({{ s.dernier.auteur.numero }})</span>
+                                    {% set auteur = s.dernier.auteur %}{% include 'pages/forum/_auteur' %}
                                     <time>{{ s.dernier.date }}</time>
                                 </a>
                             {% else %}

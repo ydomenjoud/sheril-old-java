@@ -90,7 +90,7 @@
                                 </a>
                             </td>
                             <td>
-                                {{ afficherJoueur(["race"=>msg.RACE, "nom"=>msg.NOM , "numero"=>msg.NUMERO] )|raw }}
+                                {% set auteur = msg.auteur %}{% include 'pages/forum/_auteur' %}
                             </td>
                             <td>
                                 <time datetime="2026-09-21T15:30">{{ format_date(msg.max_record) }}</time>

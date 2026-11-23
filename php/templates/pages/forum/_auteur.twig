@@ -1,0 +1,2 @@
+{# Nom de l'auteur d'un message (variable `auteur` de Data::forumAuteur) : numéro absent pour le MJ et les commandants disparus #}
+<span{% if auteur.mj %} class="mj"{% elseif auteur.race !== null %} class="race{{ auteur.race }}"{% endif %}>{{ auteur.nom }}{% if auteur.numero %} ({{ auteur.numero }}){% endif %}</span>

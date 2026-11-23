@@ -202,6 +202,10 @@ time {
   color: #777777;
 }
 
+.mj {
+  color: #1dddc9;
+}
+
 .positive {
   color: var(--sheril-feedback-positive);
 }
