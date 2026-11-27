@@ -299,6 +299,10 @@ $app->get('/rapport/{tour:\d+}', null, $rapport);
 $app->get('/forum', 'pages/forum/index', function () {
     return ['title' => 'Forum', 'categories' => Data::forumIndex()];
 });
+$app->get('/forum/recherche', 'pages/forum/recherche', function () {
+    $q = isset($_GET['q']) ? trim($_GET['q']) : '';
+    return ['title' => 'Recherche dans le forum', 'q' => $q, 'resultats' => Data::forumRecherche($q)];
+});
 $app->get('/forum/{id:\d+}', 'pages/forum/forum', function ($p) {
     $forum = Data::forumGet($p['id']);
     if (!$forum) Mini::abort(404);

@@ -5,6 +5,10 @@
         <nav aria-label="Fil d'Ariane">
             <a href="/forum">Forum</a>
             {% block ariane %}{% endblock %}
+            <form action="/forum/recherche" method="get" role="search">
+                <input type="search" name="q" value="{{ q }}" placeholder="Rechercher (commandant, mot-clé)" aria-label="Rechercher dans le forum">
+                <button type="submit" class="button">Rechercher</button>
+            </form>
         </nav>
         {% block forum %}
         {% endblock %}

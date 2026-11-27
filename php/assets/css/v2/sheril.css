@@ -1404,11 +1404,37 @@ body:has(.page-frame) > footer {
   flex-direction: column;
   gap: 12px;
 }
-#forum > nav a:last-child {
+#forum > nav a:last-of-type {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 40ch;
+}
+#forum > nav form {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+#forum > nav form input {
+  height: 28px;
+  padding: 0 8px;
+  background: var(--sheril-surface-inset);
+  border: 1px solid var(--sheril-border-strong);
+  border-radius: 4px;
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--sheril-text-primary);
+}
+#forum > nav form input:focus-visible {
+  outline: 2px solid var(--sheril-focus-ring);
+  outline-offset: 2px;
+  border-color: var(--sheril-brand);
+}
+#forum > nav form .button {
+  height: 28px;
 }
 #forum table td {
   padding-top: 8px;

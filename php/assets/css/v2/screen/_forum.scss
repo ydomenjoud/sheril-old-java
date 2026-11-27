@@ -6,9 +6,27 @@
   gap: $gap-cards;
 
   // Le fil d'Ariane (main > nav) reprend la sous-navigation : on ne tronque que le dernier maillon
-  > nav a:last-child {
+  > nav a:last-of-type {
     @include truncate;
     max-width: 40ch;
+  }
+  // Recherche à droite du fil d'Ariane
+  > nav form {
+    display: flex;
+    align-items: center;
+    gap: $gap-tight;
+    margin-left: auto;
+    input {
+      height: 28px;
+      padding: 0 $gap-inline;
+      background: token("surface-inset");
+      border: 1px solid token("border-strong");
+      border-radius: $radius-control;
+      @include type("body-ui");
+      color: token("text-primary");
+      &:focus-visible { @include focus-visible-ring; border-color: token("brand"); }
+    }
+    .button { height: 28px; }
   }
 
   table {

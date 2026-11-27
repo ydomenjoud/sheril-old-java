@@ -1,0 +1,35 @@
+{% extends "pages/forum/_layout.twig" %}
+
+{% block ariane %}
+    <a href="/forum/recherche?q={{ q }}" aria-current="page">Recherche</a>
+{% endblock %}
+
+{% block forum %}
+    <section class="card">
+        <header><h1>Recherche dans le forum</h1></header>
+        {% if not q %}
+            <p>Saisissez un nom ou un numéro de commandant, ou un mot-clé.</p>
+        {% elseif not resultats %}
+            <p>Aucun message ne correspond à « {{ q }} ».</p>
+        {% else %}
+            <p class="caption">{{ resultats|length }} message(s) pour « {{ q }} » (100 au plus, du plus récent au plus ancien).</p>
+            <article>
+                <table>
+                    <tbody>
+                    {% for r in resultats %}
+                        <tr>
+                            <td>
+                                <a class="forum-titre" href="{{ r.url }}">{{ r.sujet }}</a>
+                                <span class="caption">
+                                    {{ r.forum }} · par {% set auteur = r.auteur %}{% include 'pages/forum/_auteur' %}, <time>{{ r.date }}</time>
+                                </span>
+                                <span class="caption">{{ r.extrait }}</span>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </article>
+        {% endif %}
+    </section>
+{% endblock %}

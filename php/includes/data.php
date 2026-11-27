@@ -941,6 +941,48 @@ WHERE rank_age_dor <= 5
         return $sujets;
     }
 
+    /**
+     * Recherche dans le forum : chaque mot doit se trouver dans le titre, le texte du message
+     * ou le nom / numéro de son auteur (commandant). Messages les plus récents d'abord, 100 au plus.
+     */
+    static function forumRecherche($q)
+    {
+        $mots = array_values(array_filter(preg_split('/\s+/', trim($q))));
+        $mots = array_slice($mots, 0, 6);
+        if (!$mots) return [];
+        $where = [];
+        $params = [];
+        foreach ($mots as $i => $mot) {
+            $like = '%' . addcslashes($mot, '%_\\') . '%';
+            $where[] = '(p.title LIKE :t' . $i . ' OR p.body LIKE :b' . $i . ' OR r.NOM LIKE :n' . $i . ' OR p.id_author = :a' . $i . ')';
+            $params['t' . $i] = $params['b' . $i] = $params['n' . $i] = $like;
+            $params['a' . $i] = ctype_digit($mot) ? (int) $mot : -1;
+        }
+        $stmt = self::$pdo->prepare(
+            'SELECT ' . self::FORUM_POST_COLS . ', p.body, s.title AS titre_sujet, f.name AS nom_forum
+             FROM _post p LEFT JOIN aa_registre r ON r.NUMERO = p.id_author
+             JOIN _post s ON s.id_post = IF(p.id_parent IS NULL OR p.id_parent = 0, p.id_post, p.id_parent)
+             JOIN _forum f ON f.id_forum = p.id_forum
+             WHERE ' . implode(' AND ', $where) . '
+             ORDER BY p.record DESC, p.id_post DESC LIMIT 100'
+        );
+        $stmt->execute($params);
+        $res = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $sujet = $row['id_parent'] ? (int) $row['id_parent'] : (int) $row['id_post'];
+            $texte = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags(str_replace(['<br>', '<br/>', '</p>'], ' ', $row['body'])))));
+            $res[] = [
+                'url' => '/forum/topic/' . $sujet . '#post-' . $row['id_post'],
+                'sujet' => $row['titre_sujet'],
+                'forum' => $row['nom_forum'],
+                'auteur' => self::forumAuteur($row),
+                'date' => format_date($row['record']),
+                'extrait' => mb_strlen($texte) > 200 ? mb_substr($texte, 0, 200) . '…' : $texte,
+            ];
+        }
+        return $res;
+    }
+
     /** Un sujet et ses réponses (HTML nettoyé), ou null. $user : commandant connecté, pour les droits d'édition. */
     static function forumSujet($id, $user)
     {
