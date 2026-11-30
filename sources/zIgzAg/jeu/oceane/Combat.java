@@ -18,6 +18,8 @@ import java.util.Map;
 import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.AbstractMap;
+import java.util.IdentityHashMap;
 import java.text.MessageFormat;
 
 import zIgzAg.utile.Mdt;
@@ -995,13 +997,13 @@ public class Combat {
             int temp1 = f1.dommagesTotaux();
             int temp2 = f2.dommagesTotaux();
 
-            combat(f1, hp1, hc1, ht1, h1, f2, hp2, hc2, ht2, h2, 0);
+            combat(f1, s1, hp1, hc1, ht1, h1, f2, s2, hp2, hc2, ht2, h2, 0);
 
             //Const.NB_CIBLES[tailleMax]
             for (int i = 1; i <= 0 /* Const.NB_CIBLES[tailleMax] */; i++) {
                 determinationCible(m1, s1, hc1, hp1, hp2, f2, i);
                 determinationCible(m2, s2, hc2, hp2, hp1, f1, i);
-                combat(f1, hp1, hc1, ht1, h1, f2, hp2, hc2, ht2, h2, i);
+                combat(f1, s1, hp1, hc1, ht1, h1, f2, s2, hp2, hc2, ht2, h2, i);
             }
 
             nbDommages1 = nbDommages1 + f1.dommagesTotaux() - temp1;
@@ -1287,9 +1289,13 @@ public class Combat {
                                 inter,
                                 h.getNiveauCompetence(Const.COMPETENCE_LEADER_MAITRISE_SAVOIR)));
             } else {
-                int[] inter = (int[]) o;
+                // copie : la stratégie du joueur ne doit pas être modifiée
+                // (sinon un défenseur sur deux du même type reprend la position
+                // non retournée, et la stratégie enregistrée est faussée)
+                int[] inter = ((int[]) o).clone();
                 if (!att) {
-                    inter[1] = Const.COMBAT_Y_ESPACE + Const.COMBAT_Y_MAX
+                    // miroir dans la zone du défenseur (y 20 à 30) : arrière 0 -> 30
+                    inter[1] = 2 * Const.COMBAT_Y_MAX + Const.COMBAT_Y_ESPACE
                             - inter[1];
                     inter[0] = Const.COMBAT_X_MAX - inter[0];
                 }
@@ -1310,9 +1316,25 @@ public class Combat {
         return retour;
     }
 
+    /**
+     * Vrai si le vaisseau peut encore tirer pendant ce round : en vie, combatif, et avec au
+     * moins une arme qui n'a pas encore servi.
+     */
+    private static boolean peutEncoreTirer(Vaisseau v) {
+        return (!v.estDetruit()) && v.estCombatif() && (v.getNombreArmesValides() > 0);
+    }
+
     private static void determinationCible(Map.Entry[] m,
                                            StrategieDeCombatSpatial s, HashMap hc, HashMap hp1, HashMap hp2,
                                            Flotte f, int numTir) {
+        // La flotte adverse ne change pas pendant la désignation : ses vaisseaux sont répartis
+        // par taille une seule fois, au lieu d'être refiltrés pour chaque tireur.
+        Integer[][] parTailleType = null;
+        Integer[][] parTailleTous = null;
+        // Pour chaque liste de cibles non filtrée : ses positions, et la cible déjà trouvée pour
+        // chaque position de tireur (deux tireurs au même endroit ont la même cible la plus proche).
+        IdentityHashMap positionsParListe = new IdentityHashMap();
+        IdentityHashMap ciblesParListe = new IdentityHashMap();
         for (int i = 0; i < m.length; i++) {
             int[] inter = (int[]) hc.get(m[i].getKey());
 
@@ -1321,7 +1343,9 @@ public class Combat {
 
                 // détermination des cibles possibles (par type, puis par taille).
 
-                Integer[] choix1 = f.listeNumerosVaisseauxDeType(s.getTypeCible());
+                if (parTailleType == null)
+                    parTailleType = repartirParTaille(f, f.listeNumerosVaisseauxDeType(s.getTypeCible()));
+                HashSet dejaPrises = ciblesDejaPrises(inter, numTir);
                 Integer[] choix2 = null;
 
                 Object o = s.getCibles(((Vaisseau) m[i].getValue()).getType());
@@ -1329,17 +1353,18 @@ public class Combat {
                 while (choix2 == null)
                     for (int j = 0; j < Const.TAILLE_MAXIMAL_VAISSEAU; j++) {
                         if (Univers.getTest(50))
-                            choix2 = cibleNonDejaChoisie(choixPossibleCible(choix1, f, o, j), inter, numTir);
+                            choix2 = cibleNonDejaChoisie(choixPossibleCible(parTailleType, o, j), dejaPrises);
                         if ((choix2 != null) && (choix2.length > 0))
                             break;
                     }
 
                 int compteurTour = 0;
                 while ((choix2.length == 0) && (compteurTour < 5)) {
-                    choix1 = f.listeNumerosVaisseaux2();
+                    if (parTailleTous == null)
+                        parTailleTous = repartirParTaille(f, f.listeNumerosVaisseaux2());
                     for (int j = 0; j < Const.TAILLE_MAXIMAL_VAISSEAU; j++) {
                         if (Univers.getTest(50))
-                            choix2 = cibleNonDejaChoisie(choixPossibleCible(choix1, f, o, j), inter, numTir);
+                            choix2 = cibleNonDejaChoisie(choixPossibleCible(parTailleTous, o, j), dejaPrises);
                         if ((choix2 != null) && (choix2.length > 0))
                             break;
                     }
@@ -1350,53 +1375,137 @@ public class Combat {
                     inter[numTir] = -1;
                 else {
                     // choix de la cible.
-                    Position3D[] posChoix = new Position3D[choix2.length];
-                    for (int j = 0; j < choix2.length; j++)
-                        posChoix[j] = (Position3D) hp2.get(choix2[j]);
-
-                    Position3D posFinale = Position3D.positionLaPlusProche((Position3D) hp1.get(m[i].getKey()), posChoix);
-                    inter[numTir] = choix2[Mdt.position(posChoix, posFinale)];
+                    Position3D posTireur = (Position3D) hp1.get(m[i].getKey());
+                    if (dejaPrises != null)
+                        inter[numTir] = choix2[indexPlusProche(posTireur, positionsDe(choix2, hp2))];
+                    else {
+                        Position3D[] posChoix = (Position3D[]) positionsParListe.get(choix2);
+                        HashMap dejaTrouvees = (HashMap) ciblesParListe.get(choix2);
+                        if (posChoix == null) {
+                            posChoix = positionsDe(choix2, hp2);
+                            dejaTrouvees = new HashMap();
+                            positionsParListe.put(choix2, posChoix);
+                            ciblesParListe.put(choix2, dejaTrouvees);
+                        }
+                        String clePosition = posTireur.getPos()[0] + "," + posTireur.getPos()[1] + "," + posTireur.getPos()[2];
+                        Integer trouvee = (Integer) dejaTrouvees.get(clePosition);
+                        if (trouvee == null) {
+                            trouvee = choix2[indexPlusProche(posTireur, posChoix)];
+                            dejaTrouvees.put(clePosition, trouvee);
+                        }
+                        inter[numTir] = trouvee.intValue();
+                    }
                 }
             }
         }
     }
 
-    private static Integer[] choixPossibleCible(Integer[] depart, Flotte f,
+    private static final Integer[] AUCUN_VAISSEAU = new Integer[0];
+
+    private static Position3D[] positionsDe(Integer[] numeros, HashMap positions) {
+        Position3D[] retour = new Position3D[numeros.length];
+        for (int i = 0; i < numeros.length; i++)
+            retour[i] = (Position3D) positions.get(numeros[i]);
+        return retour;
+    }
+
+    /** Index de la position la plus proche de depart ; la première de la liste en cas d'égalité. */
+    private static int indexPlusProche(Position3D depart, Position3D[] arrivees) {
+        int min = Integer.MAX_VALUE;
+        int index = 0;
+        for (int i = 0; i < arrivees.length; i++) {
+            int d = Position3D.distance(depart, arrivees[i]);
+            if (d < min) {
+                min = d;
+                index = i;
+            }
+        }
+        return index;
+    }
+
+    /**
+     * Répartit des numéros de vaisseaux de la flotte f par taille. Chaque liste est rangée dans
+     * l'ordre de parcours d'un HashSet, comme le faisait la sélection d'origine : cet ordre
+     * départage les cibles situées à la même distance.
+     */
+    private static Integer[][] repartirParTaille(Flotte f, Integer[] depart) {
+        ArrayList[] listes = new ArrayList[Const.TAILLE_MAXIMAL_VAISSEAU];
+        for (int i = 0; i < listes.length; i++)
+            listes[i] = new ArrayList();
+        for (int i = 0; i < depart.length; i++)
+            listes[f.getVaisseau(depart[i]).getTaille()].add(depart[i]);
+        Integer[][] retour = new Integer[listes.length][];
+        for (int i = 0; i < listes.length; i++)
+            retour[i] = (Integer[]) new HashSet(listes[i]).toArray(new Integer[0]);
+        return retour;
+    }
+
+    private static Integer[] choixPossibleCible(Integer[][] parTaille,
                                                 Object cibles, int compteur) {
         int tailleCible = 0;
         if (cibles == null)
             tailleCible = Const.TAILLE_MAXIMAL_VAISSEAU - compteur - 1;
         else
             tailleCible = ((int[]) cibles)[compteur] - 1;
-        return f.listeNumerosVaisseauxDeTaille(tailleCible, depart);
+        if ((tailleCible < 0) || (tailleCible >= parTaille.length))
+            return AUCUN_VAISSEAU;
+        return parTaille[tailleCible];
     }
 
-    private static Integer[] cibleNonDejaChoisie(Integer[] depart,
-                                                 int[] ciblePre, int numTir) {
-        HashSet yo = new HashSet(Arrays.asList(depart));
+    /** Cibles déjà désignées par un vaisseau pendant ce round, ou null s'il n'y en a pas. */
+    private static HashSet ciblesDejaPrises(int[] ciblePre, int numTir) {
+        if (numTir == 0)
+            return null;
+        HashSet prises = new HashSet(numTir * 2);
         for (int i = 0; i < numTir; i++)
-            yo.remove(new Integer(ciblePre[i]));
-        return (Integer[]) yo.toArray(new Integer[0]);
+            prises.add(Integer.valueOf(ciblePre[i]));
+        return prises;
+    }
+
+    private static Integer[] cibleNonDejaChoisie(Integer[] depart, HashSet dejaPrises) {
+        if ((dejaPrises == null) || (depart.length == 0))
+            return depart;
+        ArrayList restantes = new ArrayList(depart.length);
+        for (int i = 0; i < depart.length; i++)
+            if (!dejaPrises.contains(depart[i]))
+                restantes.add(depart[i]);
+        return (Integer[]) restantes.toArray(new Integer[0]);
     }
 
     private static TreeMap determinationTempo(Map.Entry[] m, Heros h) {
         TreeMap hm = new TreeMap();
+        HashMap suivant = new HashMap(m.length * 2);
         int modificateurHeros = h.getVitesseModifie();
         int tempo;
         for (int i = 0; i < m.length; i++) {
             tempo = modificateurHeros * Univers.getInt(100)
                     + ((Vaisseau) m[i].getValue()).getTempo()
                     + Univers.getInt(500);
-            hm.put(trouverTempoLibre(hm, tempo), m[i].getKey());
+            hm.put(trouverTempoLibre(suivant, tempo), m[i].getKey());
         }
         return hm;
     }
 
-    private static Integer trouverTempoLibre(TreeMap hm, int t) {
-        int retour = t;
-        while (hm.containsKey(new Integer(retour)))
-            retour++;
-        return new Integer(retour);
+    /**
+     * Premier tempo libre à partir de t, qui est alors réservé. suivant associe à chaque tempo
+     * déjà pris un tempo plus grand à essayer, ce qui évite de reparcourir une suite de tempos pris.
+     */
+    private static Integer trouverTempoLibre(HashMap suivant, int t) {
+        int libre = t;
+        Integer s = (Integer) suivant.get(Integer.valueOf(libre));
+        while (s != null) {
+            libre = s.intValue();
+            s = (Integer) suivant.get(Integer.valueOf(libre));
+        }
+        Integer apres = Integer.valueOf(libre + 1);
+        int courant = t;
+        while (courant != libre) {
+            int prochain = ((Integer) suivant.get(Integer.valueOf(courant))).intValue();
+            suivant.put(Integer.valueOf(courant), apres);
+            courant = prochain;
+        }
+        suivant.put(Integer.valueOf(libre), apres);
+        return Integer.valueOf(libre);
     }
 
     private static boolean fuiteTactique(Flotte f1, Flotte f2,
@@ -1485,8 +1594,8 @@ public class Combat {
         }
     }
 
-    private static void combat(Flotte f1, HashMap pos1, HashMap cible1,
-                               TreeMap ht1, Heros h1, Flotte f2, HashMap pos2, HashMap cible2,
+    private static void combat(Flotte f1, StrategieDeCombatSpatial s1, HashMap pos1, HashMap cible1,
+                               TreeMap ht1, Heros h1, Flotte f2, StrategieDeCombatSpatial s2, HashMap pos2, HashMap cible2,
                                TreeMap ht2, Heros h2, int numTir) {
 
         Map.Entry[] mt1 = (Map.Entry[]) ht1.entrySet()
@@ -1509,16 +1618,16 @@ public class Combat {
             }
 
             if (premier) {
-                tirVaisseau(mt1[compteur1].getValue(), f1, pos1, pos2, cible1, f2, numTir, h1, h2);
+                tirVaisseau(mt1[compteur1].getValue(), f1, s1, pos1, pos2, cible1, f2, numTir, h1, h2);
                 compteur1--;
             } else {
-                tirVaisseau(mt2[compteur2].getValue(), f2, pos2, pos1, cible2, f1, numTir, h2, h1);
+                tirVaisseau(mt2[compteur2].getValue(), f2, s2, pos2, pos1, cible2, f1, numTir, h2, h1);
                 compteur2--;
             }
         }
     }
 
-    private static void tirVaisseau(Object cle, Flotte f1, HashMap pos1, HashMap pos2, HashMap cible, Flotte f2, int numTir, Heros h1, Heros h2) {
+    private static void tirVaisseau(Object cle, Flotte f1, StrategieDeCombatSpatial s, HashMap pos1, HashMap pos2, HashMap cible, Flotte f2, int numTir, Heros h1, Heros h2) {
         Vaisseau v = f1.getVaisseau((Integer) cle);
         int nbCibleMax = v.getNbCibleMax();
         boolean estCombatif = v.estCombatif();
@@ -1539,6 +1648,32 @@ public class Combat {
                     // --- CAPTURE DES DEGATS ---
                     int dommagesAvant = v.getDommagesEffectues();
                     v.tir(c, distance, h1, h2);
+
+                    // Débordement : la cible est détruite et il reste des armes au vaisseau. Il
+                    // désigne une autre cible et continue, dans la limite de son nombre de cibles
+                    // par round. La désignation écarte les cibles qu'il a déjà prises pendant ce
+                    // round ; s'il tombe sur une épave laissée par un autre, ses armes restantes
+                    // sont perdues.
+                    if (numTir == 0) {
+                        int[] cibles = (int[]) cible.get(cle);
+                        Map.Entry[] seul = {new AbstractMap.SimpleEntry(cle, v)};
+                        Vaisseau courante = c;
+                        int recherchesVides = 0;
+                        for (int i = 1; (i < cibles.length) && courante.estDetruit() && peutEncoreTirer(v); i++) {
+                            determinationCible(seul, s, cible, pos1, pos2, f2, i);
+                            if (cibles[i] == -1) {
+                                // la recherche parcourt les tailles au hasard et peut échouer
+                                if (++recherchesVides > 3)
+                                    break;
+                                continue;
+                            }
+                            Integer cleSuivante = Integer.valueOf(cibles[i]);
+                            courante = f2.getVaisseau(cleSuivante);
+                            if (courante.estDetruit())
+                                break;
+                            v.tir(courante, Position3D.distance(att, (Position3D) pos2.get(cleSuivante)), h1, h2);
+                        }
+                    }
                     int degatsDuTir = v.getDommagesEffectues() - dommagesAvant;
                     if (degatsDuTir > 0) {
                         com.ajouterDegats((float)degatsDuTir);
