@@ -592,8 +592,8 @@ WHERE rank_age_dor <= 5
 
     /**
      * Début de la dernière gazette, pour l'accueil : ['tour', 'url', 'extrait' (HTML)] ou null.
-     * Extrait = début de la première rubrique après le premier séparateur ---
-     * (ses titres + deux paragraphes).
+     * Extrait = début de la première rubrique (ses titres + deux paragraphes) : elle commence après
+     * le premier séparateur ---, ou à défaut au premier titre de niveau 2 ou plus (## …, ### …).
      */
     static function getGazetteUne()
     {
@@ -611,7 +611,11 @@ WHERE rank_age_dor <= 5
                 if (++$separateurs > 1) break;
                 continue;
             }
-            if ($separateurs === 0) continue;
+            if ($separateurs === 0) {
+                // Gazette sans séparateur après l'en-tête : la rubrique commence à son titre
+                if (!preg_match('/^#{2,}\s/', $t)) continue;
+                $separateurs = 1;
+            }
             if ($t === '') {
                 if ($dansParagraphe && ++$paragraphes >= 2) break;
                 $dansParagraphe = false;
