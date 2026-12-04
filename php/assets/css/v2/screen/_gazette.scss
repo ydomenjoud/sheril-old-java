@@ -7,12 +7,9 @@
   gap: $gap-cards;
   > nav { border-radius: $radius-container; }
   .card > article {
-    padding: $padding-card;
-    @include type("body-long");
-    h1 { @include type("heading-page"); color: token("text-heading"); text-align: center; }
-    h2 { @include type("heading-section"); color: token("text-heading"); margin-top: $padding-card; }
-    h3 { @include type("heading-block"); color: token("brand"); }
-    hr { border: 0; border-top: 1px solid token("border-default"); margin: $padding-card 0; }
+    padding: $padding-hero;
+    @media screen and (max-width: $breakpoint-mobile) { padding: $padding-card; }
+    h1 { text-align: center; }
   }
 }
 

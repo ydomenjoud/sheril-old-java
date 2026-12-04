@@ -1,4 +1,13 @@
+@use "../abstracts" as *;
+
 #lore {
+  .card > article {
+    padding: $padding-hero;
+    @media screen and (max-width: $breakpoint-mobile) { padding: $padding-card; }
+    > section { clear: both; }
+    // Chaque section commence par son titre (sans marge haute) : l'écart est porté par la section
+    > section + section { margin-top: 28px; }
+  }
   img.float {
     margin: 10px;
     float: right;

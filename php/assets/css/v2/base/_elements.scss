@@ -10,18 +10,21 @@ body {
   min-height: 100vh;
 }
 
-h1 { margin: 0; @include type("heading-page");    color: token("text-heading"); }
-h2 { margin: 0; @include type("heading-section"); color: token("text-heading"); }
-h3 { margin: 0; @include type("heading-block");   color: token("brand"); }
-p  { margin: 0; @include type("body-long");       color: token("text-secondary"); }
-
-h1,h2,h3 {
-  margin-top: 10px;
-  margin-bottom: 5px;
-}
+// Titres : beaucoup d'air au-dessus, peu en dessous, pour les rattacher au texte qu'ils annoncent
+h1 { margin: 10px 0 5px;     @include type("heading-page"); color: token("text-heading"); }
+h2 { margin: 1.7em 0 0.5em;  @include type("heading-2");    color: token("text-heading"); }
+h3 { margin: 1.6em 0 0.4em;  @include type("heading-3");    color: token("brand"); }
+h4, h5, h6 { margin: 1.4em 0 0.3em; @include type("heading-4"); color: token("text-heading"); }
+h1, h2, h3, h4, h5, h6 { text-wrap: balance; }
+// En tête de bloc, ou juste après un autre titre : pas de grand blanc
+:is(h2, h3, h4, h5, h6):first-child { margin-top: 0; }
+:is(h1, h2, h3, h4) + :is(h2, h3, h4, h5, h6) { margin-top: 0.6em; }
 
 p {
-  margin-bottom: 10px;
+  margin: 0 0 10px;
+  @include type("body-long");
+  color: token("text-secondary");
+  text-wrap: pretty;
 }
 
 a {
@@ -31,15 +34,42 @@ a {
   &:focus-visible { @include focus-visible-ring; }
 }
 
+// Lien dans une phrase : souligné et à la taille du texte (les boutons et liens à classe gardent leur style)
+p a:not([class]) {
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+// Listes de contenu (les listes d'interface portent une classe)
+:is(ul, ol):not([class]) {
+  margin: 0 0 10px;
+  padding-left: 1.5em;
+  > li + li { margin-top: 0.3em; }
+  > li::marker { color: token("text-tertiary"); }
+  :is(ul, ol) { margin-bottom: 0; }
+}
+
+hr { margin: 2em 0; border: 0; border-top: 1px solid token("border-default"); }
+
 a.link {
   border-bottom: 1px dotted #00e6e6;
 }
 
-strong {
-  color: token("text-link");
+// Le gras renforce le texte sans se confondre avec un lien
+strong, b {
+  font-weight: 600;
+  color: token("text-heading");
 }
+a strong, a b { color: inherit; }
 
 blockquote, cite { @include type("body-quote"); color: token("text-secondary"); }
+blockquote {
+  margin: 1.2em 0;
+  padding-left: $padding-card;
+  border-left: 3px solid token("brand");
+}
 
 // Classes de rôle, quand la balise ne suffit pas
 .eyebrow    { @include type("eyebrow"); color: token("brand"); }
@@ -57,6 +87,7 @@ code {
   @include type("body-ui");
   color: token("text-tertiary");
   &__value { @include type("data-emphasis"); color: token("brand"); }
+  strong { color: token("text-link"); }
 }
 
 time {

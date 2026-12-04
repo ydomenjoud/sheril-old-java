@@ -19,8 +19,13 @@ $type-styles: (
 "heading-page":    (family: $font-display, size: 30px, weight: 700, leading: 1.1),
 "heading-section": (family: $font-display, size: 16px, weight: 600, tracking: 0.1em, transform: uppercase),
 "heading-block":   (family: $font-display, size: 13px, weight: 600, tracking: 0.1em, transform: uppercase),
+// Titres de contenu (h2, h3, h4 par défaut) : casse normale, hiérarchie par la taille.
+// heading-section / heading-block restent les libellés d'interface (en-têtes de carte, console).
+"heading-2":       (family: $font-display, size: 18px, weight: 600, leading: 1.25),
+"heading-3":       (family: $font-display, size: 15px, weight: 600, leading: 1.3, tracking: 0.01em),
+"heading-4":       (family: $font-text,    size: 14px, weight: 600, leading: 1.4),
 "eyebrow":         (family: $font-data,    size: 11px, weight: 400, tracking: 0.14em, transform: uppercase),
-"body-long":       (family: $font-text,    size: 14px, weight: 400, leading: 1.55),
+"body-long":       (family: $font-text,    size: 14px, weight: 400, leading: 1.65),
 "body-quote":      (family: $font-text,    size: 15px, weight: 400, leading: 1.45, style: italic),
 "body-ui":         (family: $font-text,    size: 13px, weight: 400, leading: 1.45),
 "body-ui-strong":  (family: $font-text,    size: 13px, weight: 500, leading: 1.45),

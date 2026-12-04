@@ -23,6 +23,8 @@
     > a {
       text-transform: lowercase;
     }
+    // Un h2 / h3 d'en-tête est un libellé d'interface, pas un titre de contenu
+    h2, h3 { margin: 0; font: inherit; letter-spacing: inherit; color: inherit; }
   }
   > article   {
     flex-grow: 1; padding: $padding-card;

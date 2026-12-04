@@ -51,7 +51,7 @@ body {
 }
 
 h1 {
-  margin: 0;
+  margin: 10px 0 5px;
   font-family: "Chakra Petch", "Segoe UI", sans-serif;
   font-size: 30px;
   font-weight: 700;
@@ -60,41 +60,53 @@ h1 {
 }
 
 h2 {
-  margin: 0;
+  margin: 1.7em 0 0.5em;
   font-family: "Chakra Petch", "Segoe UI", sans-serif;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  line-height: 1.25;
   color: var(--sheril-text-heading);
 }
 
 h3 {
-  margin: 0;
+  margin: 1.6em 0 0.4em;
   font-family: "Chakra Petch", "Segoe UI", sans-serif;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
   color: var(--sheril-brand);
 }
 
+h4, h5, h6 {
+  margin: 1.4em 0 0.3em;
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--sheril-text-heading);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  text-wrap: balance;
+}
+
+:is(h2, h3, h4, h5, h6):first-child {
+  margin-top: 0;
+}
+
+:is(h1, h2, h3, h4) + :is(h2, h3, h4, h5, h6) {
+  margin-top: 0.6em;
+}
+
 p {
-  margin: 0;
+  margin: 0 0 10px;
   font-family: "IBM Plex Sans", system-ui, sans-serif;
   font-size: 14px;
   font-weight: 400;
-  line-height: 1.55;
+  line-height: 1.65;
   color: var(--sheril-text-secondary);
-}
-
-h1, h2, h3 {
-  margin-top: 10px;
-  margin-bottom: 5px;
-}
-
-p {
-  margin-bottom: 10px;
+  text-wrap: pretty;
 }
 
 a {
@@ -109,12 +121,44 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
+p a:not([class]) {
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+:is(ul, ol):not([class]) {
+  margin: 0 0 10px;
+  padding-left: 1.5em;
+}
+:is(ul, ol):not([class]) > li + li {
+  margin-top: 0.3em;
+}
+:is(ul, ol):not([class]) > li::marker {
+  color: var(--sheril-text-tertiary);
+}
+:is(ul, ol):not([class]) :is(ul, ol) {
+  margin-bottom: 0;
+}
+
+hr {
+  margin: 2em 0;
+  border: 0;
+  border-top: 1px solid var(--sheril-border-default);
+}
+
 a.link {
   border-bottom: 1px dotted #00e6e6;
 }
 
-strong {
-  color: var(--sheril-text-link);
+strong, b {
+  font-weight: 600;
+  color: var(--sheril-text-heading);
+}
+
+a strong, a b {
+  color: inherit;
 }
 
 blockquote, cite {
@@ -124,6 +168,12 @@ blockquote, cite {
   line-height: 1.45;
   font-style: italic;
   color: var(--sheril-text-secondary);
+}
+
+blockquote {
+  margin: 1.2em 0;
+  padding-left: 14px;
+  border-left: 3px solid var(--sheril-brand);
 }
 
 .eyebrow {
@@ -169,6 +219,9 @@ code__value {
   font-size: 13px;
   font-weight: 500;
   color: var(--sheril-brand);
+}
+code strong {
+  color: var(--sheril-text-link);
 }
 
 time {
@@ -602,6 +655,12 @@ body > header > nav > details > summary {
 .card header > a {
   text-transform: lowercase;
 }
+.card header h2, .card header h3 {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
 .card > article {
   flex-grow: 1;
   padding: 14px;
@@ -816,6 +875,9 @@ table__cell--numeric {
   border-color: var(--sheril-brand);
   color: var(--sheril-text-primary);
 }
+.button--tile strong, #play #play-sections a strong, #home #fast-nav article > nav a strong {
+  color: var(--sheril-text-link);
+}
 .button--tile.button--primary, #play #play-sections a.button--primary, #home #fast-nav article > nav a.button--primary {
   background: var(--sheril-action-primary);
   border-color: var(--sheril-action-primary);
@@ -824,6 +886,9 @@ table__cell--numeric {
 .button--tile.button--primary:hover, #play #play-sections a.button--primary:hover, #home #fast-nav article > nav a.button--primary:hover {
   background: var(--sheril-action-primary-hover);
   border-color: var(--sheril-action-primary-hover);
+}
+.button--tile.button--primary strong, #play #play-sections a.button--primary strong, #home #fast-nav article > nav a.button--primary strong {
+  color: inherit;
 }
 
 .icon {
@@ -1207,6 +1272,20 @@ table__cell--numeric {
     flex: 1 1 calc(50% - 24px);
   }
 }
+#lore .card > article {
+  padding: 22px 24px;
+}
+@media screen and (max-width: 700px) {
+  #lore .card > article {
+    padding: 14px;
+  }
+}
+#lore .card > article > section {
+  clear: both;
+}
+#lore .card > article > section + section {
+  margin-top: 28px;
+}
 #lore img.float {
   margin: 10px;
   float: right;
@@ -1217,7 +1296,12 @@ table__cell--numeric {
 }
 
 #rule .card article {
-  padding: 14px;
+  padding: 22px 24px;
+}
+@media screen and (max-width: 700px) {
+  #rule .card article {
+    padding: 14px;
+  }
 }
 
 #play {
@@ -1564,28 +1648,29 @@ body:has(.page-frame) > footer {
   font-family: "IBM Plex Sans", system-ui, sans-serif;
   font-size: 14px;
   font-weight: 400;
-  line-height: 1.55;
+  line-height: 1.65;
   color: var(--sheril-text-secondary);
   overflow-wrap: anywhere;
 }
 #forum .forum-corps p,
 #forum .ql-editor p {
-  margin: 0 0 8px;
+  margin-bottom: 8px;
+}
+#forum .forum-corps a,
+#forum .ql-editor a {
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
 }
 #forum .forum-corps img,
 #forum .ql-editor img {
   max-width: 100%;
   height: auto;
 }
-#forum .forum-corps blockquote,
-#forum .ql-editor blockquote {
-  margin: 8px 0;
-  padding: 8px 14px;
-  border-left: 3px solid var(--sheril-brand);
-  background: var(--sheril-surface-inset);
-}
 #forum .forum-corps pre,
 #forum .ql-editor pre {
+  margin: 1.2em 0;
   padding: 8px 14px;
   background: var(--sheril-surface-inset);
   border-radius: 4px;
@@ -1593,6 +1678,11 @@ body:has(.page-frame) > footer {
   font-family: "IBM Plex Mono", ui-monospace, monospace;
   font-size: 12px;
   font-weight: 400;
+}
+#forum .forum-corps blockquote,
+#forum .ql-editor blockquote {
+  padding: 8px 14px;
+  background: var(--sheril-surface-inset);
 }
 #forum .forum-corps li[data-list=bullet],
 #forum .ql-editor li[data-list=bullet] {
@@ -1603,7 +1693,12 @@ body:has(.page-frame) > footer {
   display: none;
 }
 #forum .forum-corps {
-  padding: 14px;
+  padding: 22px 24px;
+}
+@media screen and (max-width: 700px) {
+  #forum .forum-corps {
+    padding: 14px;
+  }
 }
 #forum .forum-form {
   max-width: none;
@@ -2553,41 +2648,15 @@ body.embed {
   border-radius: 6px;
 }
 #gazette .card > article {
-  padding: 14px;
-  font-family: "IBM Plex Sans", system-ui, sans-serif;
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.55;
+  padding: 22px 24px;
+}
+@media screen and (max-width: 700px) {
+  #gazette .card > article {
+    padding: 14px;
+  }
 }
 #gazette .card > article h1 {
-  font-family: "Chakra Petch", "Segoe UI", sans-serif;
-  font-size: 30px;
-  font-weight: 700;
-  line-height: 1.1;
-  color: var(--sheril-text-heading);
   text-align: center;
-}
-#gazette .card > article h2 {
-  font-family: "Chakra Petch", "Segoe UI", sans-serif;
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--sheril-text-heading);
-  margin-top: 14px;
-}
-#gazette .card > article h3 {
-  font-family: "Chakra Petch", "Segoe UI", sans-serif;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--sheril-brand);
-}
-#gazette .card > article hr {
-  border: 0;
-  border-top: 1px solid var(--sheril-border-default);
-  margin: 14px 0;
 }
 
 #home #jumbotron > article {

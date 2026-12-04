@@ -183,6 +183,11 @@ Une classe n'est ajoutée que pour un composant réutilisable (`.card`, `.button
 ni structure ne suffit.
 Formulaires : composant `components/_form.scss` (`<form class="form">` + `<label class="field">`),
 retours via `.banner--positive` / `.banner--negative`.
+Typographie : tout est dans les styles par défaut (`base/_elements.scss`), il n'y a pas de composant « texte long ».
+`h2`/`h3`/`h4` sont des titres de contenu en casse normale (rôles `heading-2`…`heading-4`) ; les libellés d'interface
+en petites capitales (`heading-section`, `heading-block`) sont réservés aux en-têtes de carte et à la console.
+Le gras est blanc (jamais de la couleur des liens), un lien sans classe dans un `<p>` est souligné, les listes
+sans classe ont le rythme des paragraphes. Pas de largeur de lecture imposée.
 Thèmes : `themes/<nom>.scss` → `themes/<nom>.css` (compilé à part, ne redéfinit que des `--sheril-*`),
 chargé après `sheril.css` pour le commandant connecté dont `aa_configuration.theme` (table `aa_configuration`, clé `NUMERO`) le désigne. Choix par `/theme/<nom>` (connexion requise)
 (`/theme/defaut` pour revenir), sans lien dans l'interface pour l'instant ; logique dans `Data::theme()` / `Data::setTheme()`.

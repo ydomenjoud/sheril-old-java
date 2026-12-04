@@ -2,6 +2,7 @@
 
 #rule {
   .card article {
-    padding: $padding-card;
+    padding: $padding-hero;
+    @media screen and (max-width: $breakpoint-mobile) { padding: $padding-card; }
   }
 }

@@ -55,12 +55,14 @@
     text-align: left;
     line-height: 1.45;
     &:hover { border-color: token("brand"); color: token("text-primary"); }
+    strong { color: token("text-link"); }
 
     &.button--primary {
       background: token("action-primary");
       border-color: token("action-primary");
       color: token("action-on-primary");
       &:hover { background: token("action-primary-hover"); border-color: token("action-primary-hover"); }
+      strong { color: inherit; } // lisible sur le fond d'action
     }
   }
 }

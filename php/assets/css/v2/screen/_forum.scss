@@ -114,26 +114,31 @@
     @include type("body-long");
     color: token("text-secondary");
     overflow-wrap: anywhere;
-    p { margin: 0 0 $gap-inline; }
+    // Quill sépare souvent les paragraphes par un paragraphe vide : marge réduite pour ne pas doubler l'écart
+    p { margin-bottom: $gap-inline; }
+    a { font: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
     img { max-width: 100%; height: auto; }
-    blockquote {
-      margin: $gap-inline 0;
-      padding: $gap-inline $padding-card;
-      border-left: 3px solid token("brand");
-      background: token("surface-inset");
-    }
     pre {
+      margin: 1.2em 0;
       padding: $gap-inline $padding-card;
       background: token("surface-inset");
       border-radius: $radius-control;
       overflow-x: auto;
       @include type("data");
     }
+    // Citation d'un autre message : bloc en retrait
+    blockquote {
+      padding: $gap-inline $padding-card;
+      background: token("surface-inset");
+    }
     // Quill 2 écrit toutes les listes en <ol>, le type est dans data-list
     li[data-list="bullet"] { list-style-type: disc; }
     .ql-ui { display: none; }
   }
-  .forum-corps { padding: $padding-card; }
+  .forum-corps {
+    padding: $padding-hero;
+    @media screen and (max-width: $breakpoint-mobile) { padding: $padding-card; }
+  }
 
   .forum-form { max-width: none; }
 
