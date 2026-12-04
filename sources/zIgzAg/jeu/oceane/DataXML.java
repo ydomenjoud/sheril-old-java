@@ -315,6 +315,24 @@ public class DataXML {
                 );
             }
 
+            // Alliances : mêmes informations que la page stats/alliances.htm (Stats.definirParametresAlliances).
+            // Une alliance secrète n'a que son nom, sans numéro, dirigeant ni membres.
+            Element listeAlliances = creerNode("ALLIANCES", corps, new String[]{}, new String[]{});
+            for (Alliance a : Univers.getListeAlliances()) {
+                if (a.estSecrete()) {
+                    creerNode("A", listeAlliances,
+                            new String[]{"nom", "secrete"},
+                            new String[]{a.getNom(), "1"});
+                    continue;
+                }
+                Element alliance = creerNode("A", listeAlliances,
+                        new String[]{"num", "nom", "secrete", "dirigeant", "type"},
+                        new String[]{a.getNumero() + "", a.getNom(), "0", a.getNumeroDirigeant() + "", a.getDescriptionType(Locale.FRENCH)});
+                for (Commandant membre : a.getAdherents()) {
+                    creerNode("M", alliance, new String[]{"num"}, new String[]{membre.getNumero() + ""});
+                }
+            }
+
             Element listeSystemes = creerNode("SYSTEMES", corps, new String[]{}, new String[]{});
             Position[] positionsList = Univers.listePositionsSystemes();
             for (Position p:positionsList) {
