@@ -136,7 +136,7 @@ Il n'est pas possible de vendre des déchets via le marché galactique ou de les
 2. Préférez plusieurs exemplaires d'un même bâtiment à de nouveaux types. Seuls les types distincts comptent : 10 usines identiques coûtent autant qu'une seule.
 3. Évitez les types de haut niveau quand ce n'est pas utile. Chaque type coûte niveau + 1 points. Démanteler (mise au rebut) un type redondant ou obsolète peut faire repasser la planète sous un palier.
 4. Choisissez bien la politique. Commerce ajoute +2 déchets par tour à tout système qui en produit. Totalitaire retire 1, ce qui annule une production de 1, et donne en plus +2 de stabilité.
-5. Restez sous 100 en stock par système. En dessous, il n'y a aucun malus. Videz régulièrement le stock par vente galactique, ou transférez-le vers un système sacrifiable ou très stable.
+5. Surveillez le stock de déchets de chaque système : en dessous de 100 unités, il n'y a aucun malus. Limitez leur production pour retarder le franchissement de ce seuil ; les déchets ne peuvent être ni vendus sur le marché galactique ni transférés par l'ordre inter-systèmes.
 6. Une planète en révolte ne produit rien, mais ce n'est évidemment pas une stratégie.
 
 **Un stock minimal de 100 unités d'une marchandise confère des bonus ou des malus**, à l'exception du Lixiam, Oxole, Tixium et des Systèmes de guidage.
