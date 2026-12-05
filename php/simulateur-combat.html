@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comparateur de moteurs de combat</title>
+<style>
+:root {
+  --fond: #f4f5f7; --carte: #ffffff; --texte: #1c2330; --discret: #5b6676; --bord: #d5d9e0;
+  --att: #2563d9; --def: #c2541b; --accent: #1f4fb8; --accent-texte: #ffffff;
+  --alerte-fond: #fdecec; --alerte: #a32020; --ok-fond: #e8f3ea; --info-fond: #eef3fc;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #12151b; --carte: #1b2029; --texte: #e6e9ee; --discret: #9aa5b5; --bord: #333b49;
+    --att: #6ea0ff; --def: #ff9a5c; --accent: #4f83ef; --accent-texte: #0b0e13;
+    --alerte-fond: #3a1d1d; --alerte: #ff9d9d; --ok-fond: #1c2b20; --info-fond: #1a2233;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fond); color: var(--texte); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1200px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 1.5rem; margin: 0 0 6px; }
+h2 { font-size: 1.15rem; margin: 0 0 10px; }
+h3 { font-size: 1rem; margin: 14px 0 8px; }
+p { margin: 0 0 10px; }
+ul { margin: 0 0 10px; padding-left: 20px; }
+.discret { color: var(--discret); font-size: .9rem; }
+section { background: var(--carte); border: 1px solid var(--bord); border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+.moteurs { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.moteurs > div { border: 1px solid var(--bord); border-radius: 6px; padding: 10px 12px; background: var(--fond); }
+.moteurs h3 { margin-top: 0; }
+.camps { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.camp { margin: 0; border-top: 4px solid var(--att); }
+.camp.def { border-top-color: var(--def); }
+.camp.att h2, .c-att { color: var(--att); } .camp.def h2, .c-def { color: var(--def); }
+label { display: inline-flex; flex-direction: column; gap: 2px; font-size: .85rem; color: var(--discret); }
+input, select, button { font: inherit; color: var(--texte); }
+input[type=text], input[type=number], select { background: var(--fond); border: 1px solid var(--bord); border-radius: 5px; padding: 5px 7px; min-height: 34px; max-width: 100%; }
+input[type=number] { width: 6em; }
+input[type=text] { width: 18em; }
+input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button { background: var(--carte); border: 1px solid var(--bord); border-radius: 5px; padding: 6px 12px; min-height: 34px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; }
+button.principal { background: var(--accent); color: var(--accent-texte); border-color: var(--accent); font-weight: 600; }
+button.lien { border: none; background: none; color: var(--accent); padding: 4px 6px; min-height: 0; text-decoration: underline; }
+.rangee { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 10px; }
+.message { border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; background: var(--info-fond); }
+.message.ok { background: var(--ok-fond); }
+.message.erreur { background: var(--alerte-fond); color: var(--alerte); }
+.message ul { margin: 4px 0 0; }
+.defile { overflow-x: auto; }
+.liste-plans { max-height: 330px; overflow: auto; border: 1px solid var(--bord); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { padding: 5px 8px; border-bottom: 1px solid var(--bord); text-align: left; vertical-align: top; }
+th { color: var(--discret); font-weight: 600; }
+.liste-plans th { position: sticky; top: 0; background: var(--carte); }
+td.num, th.num { text-align: right; white-space: nowrap; }
+td.fort { font-weight: 700; }
+tr.groupe th { background: var(--fond); color: var(--texte); }
+.editeur { border: 1px solid var(--accent); border-radius: 6px; padding: 12px; margin-top: 12px; }
+.editeur table { width: auto; }
+.editeur td { border: none; padding: 3px 8px 3px 0; }
+.resume { font-size: .9rem; margin: 6px 0 10px; }
+.verdict { font-size: 1.02rem; padding: 10px 12px; border-radius: 6px; background: var(--ok-fond); margin-bottom: 12px; }
+.verdict p:last-child { margin-bottom: 0; }
+details { margin: 8px 0; }
+summary { cursor: pointer; color: var(--accent); }
+progress { width: 220px; vertical-align: middle; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Comparateur de moteurs de combat spatial</h1>
+  <p>Composez deux flottes, puis lancez la comparaison : la même bataille est jouée de nombreuses fois avec le
+  moteur de combat d'origine et avec le nouveau, et les résultats sont mis côte à côte.</p>
+
+  <section aria-labelledby="t-moteurs">
+    <h2 id="t-moteurs">Ce qui change entre les deux moteurs</h2>
+    <div class="moteurs">
+      <div>
+        <h3>Moteur d'origine</h3>
+        <ul>
+          <li>À chaque round, chaque vaisseau vise <b>une seule cible</b>.</li>
+          <li>S'il la détruit avec une partie de ses armes, <b>les armes restantes ne tirent pas</b> ce round.</li>
+          <li>Si un autre vaisseau a détruit sa cible avant son tour, il ne tire pas du tout.</li>
+        </ul>
+        <p class="discret">Conséquence : un gros vaisseau gaspille presque toute sa puissance de feu contre de petites cibles.</p>
+      </div>
+      <div>
+        <h3>Nouveau moteur : le débordement</h3>
+        <ul>
+          <li>À chaque round, chaque vaisseau vise d'abord une cible, comme avant.</li>
+          <li>S'il la détruit et qu'il lui reste des armes, <b>il désigne une autre cible et continue de tirer</b>,
+            jusqu'à une limite qui dépend de sa taille (4 cibles par round pour une taille 2, 8 pour une taille 3, 16 pour une taille 4…).</li>
+          <li>Si un autre vaisseau a détruit sa cible avant son tour, il ne tire pas du tout (inchangé).</li>
+        </ul>
+        <p class="discret">Tout le reste est identique : placement, mouvement, chances de toucher, boucliers, dommages, fuite.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-plans">
+    <h2 id="t-plans">1. Plans de vaisseaux</h2>
+    <div id="etat-publics" class="message" role="status">Chargement des plans publics…</div>
+    <div class="rangee">
+      <label>Importer les plans de mon rapport (fichier XML)
+        <input type="file" id="f-rapport" accept=".xml,text/xml,application/xml"></label>
+      <button type="button" id="b-nouveau-plan">Créer un plan</button>
+    </div>
+    <p class="discret">Votre rapport est lu par votre navigateur : il n'est envoyé nulle part. Seuls ses plans de vaisseaux sont repris.</p>
+    <div id="msg-plans" role="status" aria-live="polite"></div>
+    <div class="liste-plans" id="liste-plans"></div>
+    <div class="editeur" id="editeur" hidden></div>
+  </section>
+
+  <div class="camps" id="camps"></div>
+
+  <section aria-labelledby="t-lancer">
+    <h2 id="t-lancer">3. Comparaison</h2>
+    <div class="rangee">
+      <label>Nombre de combats par moteur
+        <select id="o-nb">
+          <option value="0">Automatique (selon la taille des flottes)</option>
+          <option value="20">20 (rapide, peu précis)</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+          <option value="200">200</option>
+          <option value="500">500 (lent, précis)</option>
+        </select></label>
+      <button type="button" class="principal" id="b-lancer">Comparer les deux moteurs</button>
+      <button type="button" id="b-stop" hidden>Arrêter le calcul</button>
+    </div>
+    <div id="erreurs" class="message erreur" role="alert" hidden></div>
+    <div id="progression" role="status" aria-live="polite"></div>
+  </section>
+
+  <section id="resultats" aria-labelledby="t-resultats" hidden>
+    <h2 id="t-resultats" tabindex="-1">Résultats</h2>
+    <div id="res-contenu"></div>
+  </section>
+
+  <p class="discret">Ce simulateur reprend les règles du serveur (placement, cibles, mouvement, tirs, boucliers, dommages, fuite), mais avec ses
+  propres tirages aléatoires : il donne des tendances sur beaucoup de combats, pas le résultat exact d'une bataille du jeu.
+  Les héros, l'expérience des équipages, les positions de stratégie et les collisions d'après combat ne sont pas simulés.</p>
+</main>
+<script>
+"use strict";
+/* =====================================================================
+ *  DONNÉES (reprises de Const, ListeCaracArmes, ListeChancesDeToucherArmes,
+ *  ListeTechnologique et ListeCaracSpeciales)
+ * ===================================================================== */
+const NB_CIBLES = [0, 3, 7, 15, 31, 63, 127, 255, 511, 2000];
+const TAILLE_VAISSEAUX = [[1, 3, 9], [4, 9, 8], [10, 17, 7], [18, 33, 6], [34, 65, 5],
+  [66, 129, 4], [130, 257, 3], [258, 512, 2], [513, 1025, 1], [1026, 1000000, 0]];
+const X_MAX = 30, Y_MAX = 10, Y_ESPACE = 10, Y_FIN1 = -1000, Y_FIN2 = 1000 + Y_MAX + Y_ESPACE;
+const CHANCE_EXPLOSION_MOTEUR = 1;
+const TAUX_ENRAYEMENT_BASE = 20;   // Const.TAUX_ENRAYEMENT_BASE : enrayement de toutes les armes au niveau 0, − 1 point par niveau
+const BASE_XP = 2000;
+const NIVEAUX = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+// carac : vitesse, dommages bouclier, dommages coque, dommages sol, portée, fiabilité (colonne d'origine, plus lue : voir TAUX_ENRAYEMENT_BASE)
+const ARMES = {
+  laser:  { minerai: [7, 6, 5, 5, 5, 4, 3, 3, 3, 2], prix: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15], nom: "Laser",    spatial: true,  carac: [10, 2, 1, 1, 8, 20],  touche: [50, 45, 35, 25, 20, 15, 10, 5, 3, 1] },
+  plasma: { minerai: [7, 6, 5, 5, 5, 4, 3, 3, 3, 2], prix: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15], nom: "Plasma",   spatial: true,  carac: [7, 1, 1, 1, 12, 20],  touche: [20, 35, 40, 45, 50, 45, 35, 25, 15, 5] },
+  torp:   { minerai: [7, 6, 5, 5, 5, 4, 3, 3, 3, 2], prix: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15], nom: "Torpille", spatial: true,  carac: [3, 1, 2, 2, 20, 25],  touche: [1, 2, 3, 10, 15, 20, 30, 40, 45, 50] },
+  miss:   { minerai: [7, 6, 5, 5, 5, 4, 3, 3, 3, 2], prix: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15], nom: "Missile",  spatial: true,  carac: [5, 0, 1, 1, 15, 30],  touche: [30, 35, 40, 40, 40, 40, 40, 40, 40, 40] },
+  bombe:  { minerai: [5, 5, 4, 4, 3, 3, 2, 2, 2, 1], prix: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16], nom: "Bombe",    spatial: false, carac: [0, 0, 0, 5, 0, 20],   touche: null }
+};
+const AUTRES = {
+  moteur:   { minerai: [1, 4, 8, 15, 30, 60, 120, 250, 500, 1000], prix: [4, 8, 12, 16, 30, 60, 120, 250, 500, 1000], nom: "Réacteur", cases: [1, 4, 8, 15, 30, 60, 120, 250, 500, 1000], valeur: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
+  bouclier: { minerai: [10, 10, 15, 20, 25, 30, 35, 40, 45, 50], prix: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], nom: "Bouclier",  cases: [4, 4, 4, 4, 4, 5, 5, 5, 5, 5],             valeur: [2, 4, 6, 8, 10, 14, 16, 20, 26, 40] },
+  absorb:   { minerai: [30, 30, 30, 30, 30, 30, 30, 30, 30, 30], prix: [100, 150, 200, 250, 300, 350, 400, 450, 500, 600], nom: "Absorbeur", cases: [10, 20, 30, 50, 70, 100, 140, 180, 230, 300], valeur: [1, 2, 3, 5, 7, 9, 12, 15, 19, 25] },
+  cargo:    { minerai: [1, 2, 3, 4, 5, 7, 9, 12, 15, 20], prix: [5, 10, 20, 40, 50, 60, 70, 80, 90, 100], nom: "Soute",     cases: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],            valeur: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+};
+const CODES = ["laser", "plasma", "torp", "miss", "bombe", "moteur", "bouclier", "absorb", "cargo"];
+const AGRESSIVITES = [[5, "Rage (ne fuit jamais)"], [4, "Combatif (fuit sous 1/8)"], [3, "Normal (fuit sous 1/4)"],
+  [2, "Prudent (fuit sous 1/2)"], [1, "Fuyard (fuit toujours)"], [0, "Pillage (fuit sans proie)"]];
+const TYPES_CIBLE = [[0, "La plus proche"], [1, "Chasseurs (armes spatiales)"], [2, "Bombardiers (bombes)"], [3, "Cargos (soutes)"]];
+
+/* Caractéristiques d'une arme à un niveau donné (Arme.calculCaracteristiquesArmes / calculChancesDeToucher). */
+const cacheArmes = {};
+function statsArme(code, niv) {
+  const cle = code + niv;
+  if (cacheArmes[cle]) return cacheArmes[cle];
+  const base = ARMES[code], c = base.carac.slice();
+  c[5] = Math.max(0, TAUX_ENRAYEMENT_BASE - niv);
+  if (niv !== 0 && base.spatial) {
+    c[4] += niv;
+    c[0] += niv === 1 ? 1 : niv < 5 ? 2 : niv === 5 ? 3 : niv < 9 ? 4 : 5;
+    if (niv > 2) c[1] += niv < 7 ? 1 : niv < 9 ? 2 : 3;
+    if (niv > 3) c[2] += niv < 8 ? 1 : niv === 8 ? 2 : 3;
+  }
+  if (niv !== 0 && !base.spatial) c[3] += niv;
+  const touche = base.spatial ? base.touche.map(t => t + niv * Math.max(Math.floor(t / 10), 1)) : new Array(10).fill(0);
+  return cacheArmes[cle] = { code, niv, nom: base.nom + " " + NIVEAUX[niv], spatial: base.spatial,
+    vitesse: c[0], domBouclier: c[1], domCoque: c[2], domSol: c[3], portee: c[4], fiab: c[5], touche };
+}
+function tailleDeCases(nb) {
+  for (let i = 0; i < 10; i++) if (TAILLE_VAISSEAUX[i][0] <= nb && TAILLE_VAISSEAUX[i][1] >= nb) return i;
+  return 0;
+}
+/* Coût de construction d'un vaisseau : somme du minerai et du prix de base de ses composants
+   (ListeTechnologique, PlanDeVaisseau.determinerMineraiNecessaire / determinerPrix), hors royalties et marchandises. */
+function coutType(t) {
+  let minerai = 0, prix = 0;
+  for (const c of t.comps) { const d = infoComposant(c.code); minerai += d.minerai * c.qte; prix += d.prix * c.qte; }
+  return { minerai, prix };
+}
+/* Composants hors combat connus par data.xml (scanner, colonisateur…) : code complet -> { nom, cases, minerai, prix }.
+   Ils ne font rien pendant le combat mais comptent dans la structure et la taille du vaisseau. */
+const INERTES = {};
+const ROMAINS = { I: 0, II: 1, III: 2, IV: 3, V: 4, VI: 5, VII: 6, VIII: 7, IX: 8, X: 9 };
+const cacheComposants = {};
+/* Décrit un composant à partir de son code complet (« laserII », « moteurV », « scanI »…). */
+function infoComposant(code) {
+  if (cacheComposants[code]) return cacheComposants[code];
+  const m = /^(.*?)(X|IX|IV|V?I{0,3})$/.exec(code);
+  const base = m && m[2] !== "" ? m[1] : code, niv = m && m[2] !== "" ? ROMAINS[m[2]] : 0;
+  let info;
+  if (ARMES[base]) info = { code, base, niv, nom: ARMES[base].nom + " " + NIVEAUX[niv], cases: 1, minerai: ARMES[base].minerai[niv], prix: ARMES[base].prix[niv], arme: statsArme(base, niv), valeur: 0 };
+  else if (AUTRES[base]) info = { code, base, niv, nom: AUTRES[base].nom + " " + NIVEAUX[niv], cases: AUTRES[base].cases[niv], minerai: AUTRES[base].minerai[niv], prix: AUTRES[base].prix[niv], arme: null, valeur: AUTRES[base].valeur[niv] };
+  else if (INERTES[code]) info = { code, base: "inerte", niv, nom: INERTES[code].nom, cases: INERTES[code].cases, minerai: INERTES[code].minerai, prix: INERTES[code].prix, arme: null, valeur: 0 };
+  else return { code, base: "inerte", niv: 0, nom: code + " (inconnu)", cases: 1, minerai: 0, prix: 0, arme: null, valeur: 0, inconnu: true };
+  return cacheComposants[code] = info;
+}
+
+/* =====================================================================
+ *  MOTEUR (portage de Combat.java, Vaisseau.java, Flotte.java, Position3D.java)
+ * ===================================================================== */
+function generateur(graine) {
+  let a = graine | 0;
+  return function () {
+    a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const SEUILS_XP = [0, 2, 10, 20, 50].map(x => x * BASE_XP);
+function niveauXp(xp) { let n = 0; for (let i = 1; i < 5; i++) if (xp >= SEUILS_XP[i]) n = i; return n; }
+function niveauMoral(m) { return m < 10000 ? Math.floor(m / 1000) : m < 15000 ? 10 : 11; }
+function moralDeNiveau(n) { return n <= 9 ? n * 1000 + 500 : n === 10 ? 12000 : 15000; }
+
+function creerVaisseau(id, camp, type) {
+  const comps = [];
+  for (const c of type.comps) for (let q = 0; q < c.qte; q++) {
+    const d = infoComposant(c.code);
+    comps.push({ code: d.base, niv: d.niv, cases: d.cases, dmg: 0, arme: d.arme, valeur: d.valeur });
+  }
+  // ordre du plan (PlanDeVaisseau.classementComposants, moteur de develop) : réacteurs, armes de vitesse 10 à 0,
+  // boucliers, puis le reste dans l'ordre saisi. Une arme plus rapide que 10 (laser II et plus) reste dans
+  // « le reste » : elle tire donc après les autres. Tri stable.
+  const rang = c => c.code === "moteur" ? 0 : (c.arme && c.arme.vitesse <= 10) ? 1 : c.code === "bouclier" ? 2 : 3;
+  comps.sort((x, y) => rang(x) - rang(y) || (rang(x) === 1 ? y.arme.vitesse - x.arme.vitesse : 0));
+  const nbCases = comps.reduce((s, c) => s + c.cases, 0);
+  return { id, camp, type: type.nom, comps, nbCases, taille: tailleDeCases(nbCases),
+    valides: comps.map((_, i) => i), armes: [], boucliers: null, absorbeur: 0,
+    xp: SEUILS_XP[type.xp || 0], moral: moralDeNiveau(type.moral === undefined ? 4 : type.moral), combativite: 0, detruit: false, dommagesEffectues: 0 };
+}
+const estValide = (v, i) => v.comps[i].dmg < v.comps[i].cases;
+function capMouvement(v) {
+  let m = 0;
+  for (const i of v.valides) if (v.comps[i].code === "moteur") m = Math.max(m, v.comps[i].valeur);
+  return m === 0 ? 0 : m + TAILLE_VAISSEAUX[v.taille][2];
+}
+function capAbsorb(v) {
+  let m = 0;
+  for (const i of v.valides) if (v.comps[i].code === "absorb") m = Math.max(m, v.comps[i].valeur);
+  return m;
+}
+function puissance(v) {
+  let fs = 0, fp = 0;
+  for (const i of v.valides) { const a = v.comps[i].arme; if (a) { fs += a.domCoque + a.domBouclier; fp += a.domSol; } }
+  return fs + Math.floor(fp / 2);
+}
+const aCode = (v, code) => v.valides.some(i => v.comps[i].code === code);
+const estChasseur = v => v.valides.some(i => v.comps[i].arme && v.comps[i].arme.spatial);
+const estBombardier = v => aCode(v, "bombe");
+const estCargo = v => aCode(v, "cargo");
+function pointsDeVie(v) { let s = 0; for (const c of v.comps) s += c.cases - c.dmg; return s; }
+function boucliersRestants(v) {
+  if (!v.boucliers) { let s = 0; for (const i of v.valides) if (v.comps[i].code === "bouclier") s += v.comps[i].valeur; return s; }
+  let s = 0, k = 0;
+  for (let i = 0; i < v.comps.length; i++) if (v.comps[i].code === "bouclier" && estValide(v, i)) {
+    s += Math.max(0, v.comps[i].valeur - (v.boucliers[k] || 0)); k++;
+  }
+  return s;
+}
+function numeroBouclierValide(v) {
+  if (v.boucliers.length === 0) return -1;
+  let k = 0;
+  for (let i = 0; i < v.comps.length; i++) if (v.comps[i].code === "bouclier" && estValide(v, i)) {
+    if (v.boucliers[k] < v.comps[i].valeur) return k; else k++;
+  }
+  return -1;
+}
+function chanceDeToucher(a, taille, distance) {
+  if (distance >= a.portee) return 0;
+  return Math.floor(a.touche[taille] * (100 - Math.floor(90 * distance / a.portee)) / 100);
+}
+const distance = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
+function positionAtteinte(dep, arr, x) {
+  if (!arr) return dep;
+  return dep.map((d, k) => { const diff = arr[k] - d; return d + Math.sign(diff) * Math.min(Math.max(x, 0), Math.abs(diff)); });
+}
+
+/**
+ * Résout un combat complet.
+ * cfg  : { camps: [attaquant, défenseur] }
+ * opts : { mode ("unique" = moteur d'origine | "debordement" = nouveau moteur), sym, recul }
+ * enregistrer : conserve le détail round par round pour l'affichage.
+ */
+function resoudreCombat(cfg, opts, graine, enregistrer) {
+  const alea = generateur(graine);
+  const getInt = n => Math.floor(alea() * n);
+  const getInd = () => alea() < 0.5 ? 1 : -1;
+  const test = chance => getInt(100) < chance;
+
+  const flottes = cfg.camps.map((camp, k) => {
+    const prefixe = k === 0 ? "A" : "D", ships = [];
+    for (const t of camp.types) for (let q = 0; q < t.nb; q++) ships.push(creerVaisseau(prefixe + (ships.length + 1), prefixe, t));
+    // les positions imposées sont copiées par flotte, comme l'objet stratégie du commandant
+    const positions = {}, priorites = {};
+    for (const t of camp.types) {
+      if (t.px !== null && t.py !== null) positions[t.nom] = [t.px, t.py, 0];
+      if (t.prio === "petits") priorites[t.nom] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    }
+    return { camp: prefixe, ships, agress: camp.agress, typeCible: camp.cible, heros: camp.heros, positions, priorites };
+  });
+  const [f1, f2] = flottes;
+  const parId = {};
+  for (const f of flottes) for (const v of f.ships) parId[v.id] = v;
+  const tous = () => f1.ships.concat(f2.ships);
+  const puissanceFlotte = f => f.ships.reduce((s, v) => s + puissance(v), 0);
+
+  // --- Vaisseau ---
+  const augmenterXp = (v, mod) => { v.xp += mod * Math.floor(getInt(BASE_XP) / Math.max(1, v.comps.length)); };
+  const augmenterMoral = v => { v.moral += getInt(10); };
+  const diminuerMoral = v => { v.moral = Math.max(0, v.moral - getInt(10)); };
+  function preparer(v) {
+    v.armes = v.valides.filter(i => v.comps[i].arme && v.comps[i].arme.spatial);
+    v.dommagesEffectues = 0;
+    v.detruit = false;
+    if (!v.boucliers) v.boucliers = new Array(v.valides.filter(i => v.comps[i].code === "bouclier").length).fill(0);
+  }
+  function ajouterDommage(v, i) {
+    v.comps[i].dmg++;
+    if (!estValide(v, i)) {
+      v.valides.splice(v.valides.indexOf(i), 1);
+      const k = v.armes.indexOf(i);
+      if (k !== -1) v.armes.splice(k, 1);
+      if (v.comps[i].code === "moteur" && test(CHANCE_EXPLOSION_MOTEUR)) v.detruit = true;
+    }
+  }
+  function ajouterDommagesAuHasard(v, nb) {
+    for (let n = 0; n < nb; n++) {
+      if (v.valides.length === 0) return false;
+      ajouterDommage(v, v.valides[getInt(v.valides.length)]);
+      if (v.valides.length === 0) return false;
+    }
+    return true;
+  }
+  function tempoVaisseau(v) {
+    let vit = 0;
+    for (const i of v.valides) if (v.comps[i].arme) vit += v.comps[i].arme.vitesse;
+    return capMouvement(v) * 100 + getInt(100) * niveauXp(v.xp) + Math.floor(vit * 100 / (v.armes.length + 1));
+  }
+  function effectuerDommages(v, cible, a, hAtt, hDef, w) {
+    const b = numeroBouclierValide(cible);
+    if (b !== -1) {
+      cible.boucliers[b] += a.domBouclier;
+      augmenterMoral(v); diminuerMoral(cible);
+      if (w) w.bouclier++;
+    } else {
+      let degats = 0;
+      if (a.domCoque > cible.absorbeur) { degats = a.domCoque - cible.absorbeur; cible.absorbeur = 0; }
+      else cible.absorbeur -= a.domCoque;
+      if (degats > 0) {
+        augmenterMoral(v); diminuerMoral(cible);
+        if (!ajouterDommagesAuHasard(cible, degats)) cible.detruit = true;
+        v.dommagesEffectues += degats;
+        if (w) { w.coque++; w.pts += degats; }
+      } else { diminuerMoral(v); if (w) w.absorbes++; }
+      augmenterXp(v, 1); augmenterXp(cible, 1);
+    }
+  }
+  function tir(v, cible, dist, hAtt, hDef, rec) {
+    cible.absorbeur = capAbsorb(cible);
+    let compteur = 0;
+    while (compteur < v.armes.length && compteur <= NB_CIBLES[v.taille] && !cible.detruit) {
+      const idx = v.armes[compteur], a = v.comps[idx].arme;
+      const chance = chanceDeToucher(a, cible.taille, dist);
+      let w = null;
+      if (rec) w = rec.armes[a.nom] || (rec.armes[a.nom] = { nom: a.nom, chance: 0, tirs: 0, coque: 0, pts: 0, bouclier: 0, absorbes: 0, rates: 0, enrayes: 0, hors: 0 });
+      if (chance === 0) { compteur++; if (w) w.hors++; continue; }
+      const seuil = Math.max(1, chance + niveauXp(v.xp) + hAtt.att - niveauXp(cible.xp) - hDef.def);
+      resultat.armesTirees[v.camp === "A" ? 0 : 1]++;
+      if (w) { w.tirs++; w.chance = seuil; }
+      if (opts.fiab && test(a.fiab)) { if (w) w.enrayes++; }
+      else if (test(seuil)) effectuerDommages(v, cible, a, hAtt, hDef, w);
+      else if (w) w.rates++;
+      v.armes.splice(compteur, 1);
+    }
+  }
+
+  // --- Combat ---
+  function positionnement(f, attaquant) {
+    const pos = {};
+    for (const v of f.ships) {
+      let dep = f.positions[v.type];
+      if (!dep) {
+        dep = [getInt(X_MAX), attaquant ? getInt(Y_MAX) : getInt(Y_MAX) + Y_ESPACE + Y_MAX, 0];
+      } else if (!attaquant) {
+        // moteur actuel : y = 20 - y (devant la zone du défenseur) ; placement corrigé : y = 30 - y (dans sa zone, de 20 à 30)
+        const miroirY = opts.recul ? 2 * Y_MAX + Y_ESPACE : Y_ESPACE + Y_MAX;
+        if (opts.sym) dep = [X_MAX - dep[0], miroirY - dep[1], dep[2]];
+        else { dep[1] = miroirY - dep[1]; dep[0] = X_MAX - dep[0]; }   // modifie la stratégie, comme le moteur
+      }
+      pos[v.id] = [dep[0] + getInd() * getInt(6), dep[1] + getInd() * getInt(6), dep[2] + getInd() * getInt(10)];
+    }
+    return pos;
+  }
+  function deType(f, type) {
+    return f.ships.filter(v => !v.detruit && (type === 0 || (type === 1 && estChasseur(v)) || (type === 2 && estBombardier(v)) || (type === 3 && estCargo(v)))).map(v => v.id);
+  }
+  // Les listes de cibles possibles sont rangées par taille une fois par appel : l'état des flottes ne change pas pendant le ciblage.
+  const parTaille = ids => { const b = Array.from({ length: 10 }, () => []); for (const id of ids) b[parId[id].taille].push(id); return b; };
+  function determinationCible(mien, ennemi, cibles, posMien, posEnnemi, numTir, seul) {
+    let bType = null, bTous = null;
+    for (const v of seul ? [seul] : mien.ships) {
+      const inter = cibles[v.id];
+      if (NB_CIBLES[v.taille] + 1 <= numTir) continue;
+      // cibles supplémentaires : inutile de chercher pour un vaisseau qui ne pourra plus tirer ce round
+      if (numTir > 0 && (v.armes.length === 0 || v.detruit || v.combativite <= 0)) { inter[numTir] = -1; continue; }
+      if (!bType) bType = parTaille(deType(ennemi, mien.typeCible));
+      const dejaPris = numTir > 0 ? inter.slice(0, numTir) : null;
+      const prio = mien.priorites[v.type] || null;
+      const candidats = (b, j) => { const l = b[prio ? prio[j] - 1 : 9 - j]; return dejaPris ? l.filter(id => !dejaPris.includes(id)) : l; };
+      let choix2 = null;
+      while (choix2 === null)
+        for (let j = 0; j < 10; j++) {
+          if (test(50)) choix2 = candidats(bType, j);
+          if (choix2 !== null && choix2.length > 0) break;
+        }
+      let essais = 0;
+      while (choix2.length === 0 && essais < 5) {
+        // repli sur toute la flotte ; en tir continu, les vaisseaux déjà détruits pendant le round sont écartés (Combat.repartirParTaille)
+        if (!bTous) bTous = parTaille(ennemi.ships.filter(x => true).map(x => x.id));
+        for (let j = 0; j < 10; j++) {
+          if (test(50)) choix2 = candidats(bTous, j);
+          if (choix2 !== null && choix2.length > 0) break;
+        }
+        essais++;
+      }
+      if (choix2.length === 0) inter[numTir] = -1;
+      else {
+        const p = posMien[v.id];
+        let min = Infinity, choisi = choix2[0];
+        for (let k = 0; k < choix2.length; k++) { const d = distance(p, posEnnemi[choix2[k]]); if (d < min) { min = d; choisi = choix2[k]; } }
+        inter[numTir] = choisi;
+      }
+    }
+  }
+  function determinationTempo(f) {
+    const pris = new Set(), liste = [];
+    for (const v of f.ships) {
+      let t = f.heros.vit * getInt(100) + tempoVaisseau(v) + getInt(500);
+      while (pris.has(t)) t++;
+      pris.add(t); liste.push({ t, id: v.id });
+    }
+    return liste.sort((a, b) => a.t - b.t);
+  }
+  function fuiteTactique(a, b) {
+    const pa = puissanceFlotte(a), pb = puissanceFlotte(b);
+    if (a.agress === 1) return true;
+    if (a.agress === 2 && pa < Math.floor(pb / 2)) return true;
+    if (a.agress === 3 && pa < Math.floor(pb / 4)) return true;
+    if (a.agress === 4 && pa < Math.floor(pb / 8)) return true;
+    if (a.agress === 0) {
+      if (a.typeCible === 3 && !b.ships.some(estCargo)) return true;
+      if (a.typeCible === 2 && !b.ships.some(estBombardier)) return true;
+      if (a.typeCible === 1 && !b.ships.some(estChasseur)) return true;
+    }
+    return false;
+  }
+  function entrelacer(t1, t2, croissant, action) {
+    if (croissant) {
+      let i = 0, j = 0;
+      while (i < t1.length || j < t2.length) {
+        let premier = false;
+        if (j === t2.length) premier = true; else if (i !== t1.length && t1[i].t < t2[j].t) premier = true;
+        if (premier) action(t1[i++].id, true); else action(t2[j++].id, false);
+      }
+    } else {
+      let i = t1.length - 1, j = t2.length - 1;
+      while (i > -1 || j > -1) {
+        let premier = false;
+        if (j === -1) premier = true; else if (i !== -1 && t1[i].t > t2[j].t) premier = true;
+        if (premier) action(t1[i--].id, true); else action(t2[j--].id, false);
+      }
+    }
+  }
+
+  const etat = () => { const e = {}; for (const v of tous()) e[v.id] = { pv: pointsDeVie(v), bouc: boucliersRestants(v), comb: v.combativite, armes: v.valides.filter(i => v.comps[i].arme && v.comps[i].arme.spatial).length, mouv: capMouvement(v), det: v.detruit, xp: niveauXp(v.xp) }; return e; };
+  const copie = pos => { const c = {}; for (const id in pos) if (parId[id]) c[id] = pos[id].slice(); return c; };
+
+  // Initialisation
+  for (const f of flottes) for (const v of f.ships) v.combativite = 5 + niveauMoral(v.moral) + f.heros.moral;
+  const pos1 = positionnement(f1, true), pos2 = positionnement(f2, false);
+  const pos = Object.assign({}, pos1, pos2);
+  const cibles = {};
+  for (const v of tous()) cibles[v.id] = [0];
+  const resultat = { rounds: [], vaisseaux: {}, initial: null, vainqueur: null, dommages: [0, 0],
+    armesDisponibles: [0, 0], armesTirees: [0, 0], toursPerdus: [0, 0], debordements: [0, 0], parRound: [] };
+  if (enregistrer) {
+    for (const v of tous()) resultat.vaisseaux[v.id] = { id: v.id, camp: v.camp, type: v.type, taille: v.taille, pvMax: v.nbCases };
+    for (const f of flottes) for (const v of f.ships) preparer(v);
+    resultat.initial = { pos: copie(pos), etat: etat() };
+  }
+  const departs = [f1.ships.length, f2.ships.length];
+  let v1 = false, v2 = false, fin = false, numTour = 0;
+
+  while (!fin) {
+    let tailleMax = 0;
+    for (const v of tous()) tailleMax = Math.max(tailleMax, v.taille);
+    for (const f of flottes) for (const v of f.ships) preparer(v);
+    flottes.forEach((f, k) => { for (const v of f.ships) if (v.combativite > 0) resultat.armesDisponibles[k] += v.armes.length; });
+    const ht1 = determinationTempo(f1), ht2 = determinationTempo(f2);
+    determinationCible(f1, f2, cibles, pos, pos, 0);
+    determinationCible(f2, f1, cibles, pos, pos, 0);
+
+    const rd = enregistrer ? { n: numTour + 1, presents: tous().map(v => v.id), avant: copie(pos), etatAvant: etat(), cibles: {}, fuite: {}, apres: null, tirs: [], etatApres: null } : null;
+    if (rd) for (const v of tous()) rd.cibles[v.id] = cibles[v.id][0];
+
+    // mouvement
+    const fuite1 = fuiteTactique(f1, f2), fuite2 = fuiteTactique(f2, f1);
+    entrelacer(ht1, ht2, true, (id, att) => {
+      const v = parId[id], fuit = (att ? fuite1 : fuite2) || v.combativite <= 0 || v.armes.length === 0;
+      if (fuit) {
+        const cible = [getInd() * getInt(100), att ? Y_FIN1 : Y_FIN2, getInd() * getInt(100)];
+        pos[id] = positionAtteinte(pos[id], cible, Math.max(0, capMouvement(v) - 2));
+        if (rd) rd.fuite[id] = true;
+      } else {
+        const ci = cibles[id][0];
+        pos[id] = positionAtteinte(pos[id], ci === -1 ? null : pos[ci], capMouvement(v));
+      }
+    });
+    if (rd) rd.apres = copie(pos);
+
+    // tirs
+    const dAvant = [0, 0];
+    flottes.forEach((f, k) => { dAvant[k] = f.ships.reduce((s, v) => s + v.nbCases - pointsDeVie(v), 0); });
+    const salve = numTir => entrelacer(ht1, ht2, false, (id, att) => tirer(id, att, numTir));
+    function tirer(id, att, numTir) {
+      const v = parId[id], hAtt = att ? f1.heros : f2.heros, hDef = att ? f2.heros : f1.heros;
+      if (numTir > NB_CIBLES[v.taille]) return;
+      let raison = null, rec = null;
+      if (v.combativite <= 0) raison = "n'est plus combatif";
+      else if (v.detruit) raison = "détruit avant d'avoir tiré";
+      else {
+        const ci = cibles[id][numTir];
+        if (ci === -1) raison = "n'a trouvé aucune cible";
+        else if (ci === undefined) return;
+        else {
+          const c = parId[ci];
+          if (c.detruit) { raison = "sa cible " + ci + " était déjà détruite"; if (numTir === 0 && v.armes.length > 0) resultat.toursPerdus[att ? 0 : 1]++; }
+          else {
+            const d = distance(pos[id], pos[ci]);
+            if (rd) rec = { de: id, vers: ci, numTir, dist: d, armes: {}, detruite: false };
+            if (rd && v.armes.length === 0) rec.raison = "n'a plus d'arme utilisable";
+            tir(v, c, d, hAtt, hDef, rec);
+            if (rec) { rec.detruite = c.detruit; if (numTir === 0 || Object.keys(rec.armes).length) rd.tirs.push(rec); }
+            return true;
+          }
+        }
+      }
+      if (rd && numTir === 0) rd.tirs.push({ de: id, vers: null, numTir, raison, armes: {} });
+    }
+    const peutEncoreTirer = v => !v.detruit && v.combativite > 0 && v.armes.length > 0;
+    if (opts.mode === "debordement") {
+      // Débordement (Combat.tirVaisseau) : le vaisseau tire sur sa cible ; s'il la détruit et qu'il lui reste des
+      // armes, il désigne une autre cible et continue, dans la limite de son nombre de cibles par round. La
+      // désignation écarte les cibles qu'il a déjà prises ; s'il tombe sur une épave, ses armes restantes sont perdues.
+      entrelacer(ht1, ht2, false, (id, att) => {
+        if (!tirer(id, att, 0)) return;
+        const v = parId[id];
+        let courante = parId[cibles[id][0]], vides = 0;
+        for (let i = 1; i <= NB_CIBLES[v.taille] && courante.detruit && peutEncoreTirer(v); i++) {
+          determinationCible(att ? f1 : f2, att ? f2 : f1, cibles, pos, pos, i, v);
+          if (cibles[id][i] === -1) { if (++vides > 3) break; continue; }   // la recherche parcourt les tailles au hasard
+          courante = parId[cibles[id][i]];
+          if (courante.detruit) break;
+          resultat.debordements[att ? 0 : 1]++;
+          tirer(id, att, i);
+        }
+      });
+    } else salve(0);
+    flottes.forEach((f, k) => { resultat.dommages[k] += f.ships.reduce((s, v) => s + v.nbCases - pointsDeVie(v), 0) - dAvant[k]; });
+    if (rd) { rd.etatApres = etat(); resultat.rounds.push(rd); }
+
+    for (const f of flottes) {
+      f.ships = f.ships.filter(v => !v.detruit);
+      for (const v of f.ships) v.combativite--;
+    }
+    if (f1.ships.length === 0) v2 = true;
+    if (f2.ships.length === 0) v1 = true;
+    if (!f1.ships.some(v => v.combativite > 0) && !f2.ships.some(v => v.combativite > 0)) fin = true;
+    if (v1 || v2) fin = true;
+    resultat.parRound.push([f1.ships.length, f2.ships.length]);
+    numTour++;
+  }
+  resultat.nbRounds = numTour;
+  resultat.vainqueur = v1 && v2 ? "AD" : v1 ? "A" : v2 ? "D" : null;
+  resultat.survivants = [f1.ships.length, f2.ships.length];
+  resultat.departs = departs;
+  if (enregistrer) resultat.final = { pos: copie(pos), etat: etat(), presents: tous().map(v => v.id) };
+
+  // survivants par plan, pour chiffrer la valeur restante de chaque flotte
+  resultat.survivantsParType = flottes.map(f => { const o = {}; for (const v of f.ships) o[v.type] = (o[v.type] || 0) + 1; return o; });
+  return resultat;
+}
+
+
+/* =====================================================================
+ *  INTERFACE
+ * ===================================================================== */
+if (typeof document !== "undefined") (function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const nombre = n => Math.round(n).toLocaleString("fr-FR");
+  const CLE = "sheril-comparateur-combat-v1";
+  const NOMS_CAMP = ["Attaquant", "Défenseur"];
+  const ORIGINES = { pub: "Public", rap: "Mon rapport", perso: "Personnel", ex: "Exemple" };
+  const MOTEURS = [
+    { nom: "Moteur d'origine", opts: { mode: "unique", fiab: false, sym: false, recul: false } },
+    { nom: "Nouveau moteur", opts: { mode: "debordement", fiab: false, sym: true, recul: true } }
+  ];
+  const URLS_PUBLICS = ["https://sheril.pbem-france.net/stats/data.xml"];
+
+  /* ---------- État ---------- */
+  const EXEMPLES = [
+    { src: "ex", nom: "Chasseur (16 missiles V)", comps: [{ code: "moteurI", qte: 1 }, { code: "missV", qte: 16 }] },
+    { src: "ex", nom: "Croiseur (114 missiles V)", comps: [{ code: "moteurIV", qte: 1 }, { code: "missV", qte: 114 }] },
+    { src: "ex", nom: "Cuirassé (905 missiles V)", comps: [{ code: "moteurVII", qte: 1 }, { code: "missV", qte: 905 }] }
+  ];
+  let publics = [];                       // plans de data.xml, non enregistrés
+  let etat = {
+    plans: [],                            // plans importés du rapport (src "rap") ou créés (src "perso")
+    camps: [
+      { agress: 3, cible: 0, lignes: [{ plan: "ex:" + EXEMPLES[0].nom, nb: 144 }] },
+      { agress: 3, cible: 0, lignes: [{ plan: "ex:" + EXEMPLES[1].nom, nb: 20 }] }
+    ],
+    nb: 0
+  };
+  try {
+    const s = JSON.parse(localStorage.getItem(CLE) || "null");
+    if (s && Array.isArray(s.plans) && Array.isArray(s.camps) && s.camps.length === 2) etat = s;
+  } catch (e) { /* stockage indisponible : on garde les valeurs par défaut */ }
+  const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch (e) { /* idem */ } };
+  const cle = p => p.src + ":" + p.nom;
+  const tousLesPlans = () => EXEMPLES.concat(publics, etat.plans);
+  const planDeCle = k => tousLesPlans().find(p => cle(p) === k) || null;
+
+  /* ---------- Description d'un plan ---------- */
+  function decrire(plan) {
+    const v = creerVaisseau("x", "A", { nom: plan.nom, comps: plan.comps });
+    const cout = coutType(plan);
+    let boucliers = 0, inconnus = [];
+    for (const c of plan.comps) { const d = infoComposant(c.code); if (d.base === "bouclier") boucliers += d.valeur * c.qte; if (d.inconnu) inconnus.push(c.code); }
+    return { cases: v.nbCases, taille: v.taille + 1, vitesse: capMouvement(v), armes: v.comps.filter(c => c.arme && c.arme.spatial).length,
+      boucliers, minerai: cout.minerai, prix: cout.prix, ciblesMax: NB_CIBLES[v.taille] + 1, inconnus };
+  }
+  const composition = plan => plan.comps.map(c => c.qte + " × " + infoComposant(c.code).nom).join(", ");
+
+  /* ---------- Chargement des plans publics (data.xml) ---------- */
+  function lirePlans(doc, selecteur, src) {
+    const plans = [];
+    doc.querySelectorAll(selecteur).forEach(p => {
+      const comps = [];
+      p.querySelectorAll("comp").forEach(c => {
+        const qte = parseInt(c.getAttribute("nb"), 10), code = c.getAttribute("code");
+        if (code && qte > 0) comps.push({ code, qte });
+      });
+      const nom = (p.getAttribute("nom") || "").trim();
+      if (nom && comps.length) plans.push({ src, nom, comps });
+    });
+    return plans;
+  }
+  function analyserXml(texte) {
+    const doc = new DOMParser().parseFromString(texte, "application/xml");
+    if (doc.querySelector("parsererror")) throw new Error("le fichier n'est pas un XML valide");
+    return doc;
+  }
+  function integrerPublics(texte) {
+    const doc = analyserXml(texte);
+    // composants hors combat : ils comptent dans la structure, la taille et le coût
+    doc.querySelectorAll("technologies > t").forEach(t => {
+      const spec = t.querySelector("specification"), code = t.getAttribute("code"), base = t.getAttribute("base");
+      if (!spec || !code || !spec.getAttribute("type") || ARMES[base] || AUTRES[base]) return;
+      const niv = parseInt(t.getAttribute("niv"), 10) || 0;
+      INERTES[code] = { nom: (t.getAttribute("nom") || base) + " " + NIVEAUX[niv], base, niv,
+        cases: parseInt(spec.getAttribute("case"), 10) || 1, minerai: parseFloat(spec.getAttribute("min")) || 0, prix: parseFloat(spec.getAttribute("prix")) || 0 };
+    });
+    const plans = lirePlans(doc, "planpublic > p", "pub");
+    if (!plans.length) throw new Error("aucun plan public trouvé dans ce fichier");
+    publics = plans;
+  }
+  function chargerPublics(i) {
+    const zone = $("etat-publics");
+    if (i === 0) { zone.className = "message"; zone.textContent = "Chargement des plans publics…"; }
+    if (i >= URLS_PUBLICS.length) {
+      zone.className = "message erreur";
+      zone.innerHTML = "Les plans publics n'ont pas pu être chargés depuis le site du jeu (pas de connexion, ou site indisponible). " +
+        "Vous pouvez continuer avec les plans d'exemple et vos propres plans, " +
+        '<button type="button" class="lien" id="b-reessayer">réessayer</button> ou charger un fichier <code>data.xml</code> enregistré : ' +
+        '<input type="file" id="f-publics" accept=".xml,text/xml,application/xml" aria-label="Fichier data.xml">';
+      return;
+    }
+    fetch(URLS_PUBLICS[i]).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+      .then(t => { integrerPublics(t); publicsCharges(); })
+      .catch(() => chargerPublics(i + 1));
+  }
+  function publicsCharges() {
+    const zone = $("etat-publics");
+    zone.className = "message ok";
+    zone.textContent = publics.length + " plans publics chargés depuis le site du jeu.";
+    rendreTout();
+  }
+
+  /* ---------- Liste des plans ---------- */
+  let message = null, annulation = null;
+  function dire(texte, type, annuler) {
+    message = { texte, type: type || "ok" }; annulation = annuler || null;
+    $("msg-plans").innerHTML = `<div class="message ${message.type}">${esc(texte)}` +
+      (annulation ? ' <button type="button" class="lien" id="b-annuler-suppr">Annuler</button>' : "") + "</div>";
+  }
+  function rendrePlans() {
+    const groupes = [["ex", EXEMPLES], ["pub", publics], ["rap", etat.plans.filter(p => p.src === "rap")], ["perso", etat.plans.filter(p => p.src === "perso")]];
+    let h = '<table><thead><tr><th>Plan</th><th class="num">Taille</th><th class="num">Structure</th><th class="num">Armes</th><th class="num">Boucliers</th><th class="num">Minerai</th><th>Composition</th><th><span class="sr">Actions</span></th></tr></thead><tbody>';
+    for (const [src, plans] of groupes) {
+      if (!plans.length) continue;
+      h += `<tr class="groupe"><th colspan="8" scope="colgroup">${ORIGINES[src]} (${plans.length})</th></tr>`;
+      for (const p of plans) {
+        const d = decrire(p), k = esc(cle(p));
+        h += `<tr><td>${esc(p.nom)}${d.inconnus.length ? ` <span class="discret" title="Composants non reconnus, comptés pour 1 case : ${esc(d.inconnus.join(", "))}">⚠ composants non reconnus</span>` : ""}</td>` +
+          `<td class="num">${d.taille}</td><td class="num">${nombre(d.cases)}</td><td class="num">${nombre(d.armes)}</td><td class="num">${nombre(d.boucliers)}</td><td class="num">${nombre(d.minerai)}</td>` +
+          `<td class="discret">${esc(composition(p))}</td><td style="white-space:nowrap">` +
+          `<button type="button" class="lien" data-copier="${k}">${src === "perso" ? "Modifier" : "Copier et modifier"}</button>` +
+          (src === "perso" || src === "rap" ? `<button type="button" class="lien" data-supprimer="${k}">Supprimer</button>` : "") + "</td></tr>";
+      }
+    }
+    $("liste-plans").innerHTML = h + "</tbody></table>";
+  }
+
+  /* ---------- Éditeur de plan ---------- */
+  let brouillon = null;   // { nom, comps: [{ base, niv, qte }], remplace: clé du plan modifié ou null }
+  const BASES = () => {
+    const armes = Object.keys(ARMES).map(b => [b, ARMES[b].nom]), autres = Object.keys(AUTRES).map(b => [b, AUTRES[b].nom]);
+    const inertes = {};
+    for (const code in INERTES) inertes[INERTES[code].base] = INERTES[code].nom.replace(/ [IVX]+$/, "");
+    return { armes, autres, inertes: Object.keys(inertes).sort().map(b => [b, inertes[b] + " (hors combat)"]) };
+  };
+  const codeDe = (base, niv) => base + NIVEAUX[niv];
+  function ouvrirEditeur(plan) {
+    brouillon = plan
+      ? { nom: plan.src === "perso" ? plan.nom : plan.nom + " (copie)", remplace: plan.src === "perso" ? cle(plan) : null,
+          comps: plan.comps.map(c => { const d = infoComposant(c.code); return { base: d.base === "inerte" ? (INERTES[c.code] ? INERTES[c.code].base : c.code) : d.base, niv: d.niv, qte: c.qte }; }) }
+      : { nom: "", remplace: null, comps: [{ base: "moteur", niv: 0, qte: 1 }, { base: "laser", niv: 0, qte: 4 }] };
+    rendreEditeur(true);
+  }
+  const planDuBrouillon = () => ({ src: "perso", nom: brouillon.nom.trim(), comps: brouillon.comps.filter(c => c.qte > 0).map(c => ({ code: codeDe(c.base, c.niv), qte: c.qte })) });
+  function resumeBrouillon() {
+    const p = planDuBrouillon();
+    if (!p.comps.length) return "Aucun composant : ajoutez-en au moins un.";
+    const d = decrire(p);
+    return `Taille <b>${d.taille}</b> · <b>${nombre(d.cases)}</b> points de structure · <b>${nombre(d.armes)}</b> arme${d.armes > 1 ? "s" : ""} spatiale${d.armes > 1 ? "s" : ""} · ` +
+      `boucliers <b>${nombre(d.boucliers)}</b> · vitesse <b>${d.vitesse}</b> · jusqu'à <b>${nombre(d.ciblesMax)}</b> cible${d.ciblesMax > 1 ? "s" : ""} par round avec le nouveau moteur · ` +
+      `<b>${nombre(d.minerai)}</b> minerai et <b>${nombre(d.prix)}</b> centaures` + (d.vitesse === 0 ? "<br>⚠ Sans réacteur, le vaisseau ne bouge pas." : "");
+  }
+  function rendreEditeur(focus) {
+    const zone = $("editeur");
+    if (!brouillon) { zone.hidden = true; zone.innerHTML = ""; return; }
+    const b = BASES();
+    const options = sel => `<optgroup label="Armes">${b.armes.map(([c, n]) => `<option value="${c}"${c === sel ? " selected" : ""}>${esc(n)}</option>`).join("")}</optgroup>` +
+      `<optgroup label="Équipements">${b.autres.map(([c, n]) => `<option value="${c}"${c === sel ? " selected" : ""}>${esc(n)}</option>`).join("")}</optgroup>` +
+      (b.inertes.length ? `<optgroup label="Autres composants">${b.inertes.map(([c, n]) => `<option value="${c}"${c === sel ? " selected" : ""}>${esc(n)}</option>`).join("")}</optgroup>` : "");
+    const niveaux = sel => NIVEAUX.map((n, i) => `<option value="${i}"${i === sel ? " selected" : ""}>${n}</option>`).join("");
+    zone.hidden = false;
+    zone.innerHTML = `<h3 style="margin-top:0">${brouillon.remplace ? "Modifier le plan" : "Nouveau plan"}</h3>
+      <div class="rangee"><label>Nom du plan (obligatoire)<input type="text" id="e-nom" maxlength="60" value="${esc(brouillon.nom)}" required></label></div>
+      <table><thead><tr><th>Composant</th><th>Niveau</th><th>Quantité</th><th><span class="sr">Retirer</span></th></tr></thead><tbody>` +
+      brouillon.comps.map((c, i) => `<tr><td><select data-e="base" data-i="${i}" aria-label="Composant ${i + 1}">${options(c.base)}</select></td>` +
+        `<td><select data-e="niv" data-i="${i}" aria-label="Niveau du composant ${i + 1}">${niveaux(c.niv)}</select></td>` +
+        `<td><input type="number" data-e="qte" data-i="${i}" min="1" max="5000" step="1" value="${c.qte}" aria-label="Quantité du composant ${i + 1}"></td>` +
+        `<td><button type="button" class="lien" data-e="retirer" data-i="${i}">Retirer</button></td></tr>`).join("") +
+      `</tbody></table>
+      <div class="rangee"><button type="button" id="e-ajouter">Ajouter un composant</button></div>
+      <p class="resume" id="e-resume" aria-live="polite">${resumeBrouillon()}</p>
+      <div id="e-erreur" class="message erreur" role="alert" hidden></div>
+      <div class="rangee"><button type="button" class="principal" id="e-enregistrer">Enregistrer le plan</button><button type="button" id="e-annuler">Annuler</button></div>`;
+    if (focus) { $("e-nom").focus(); zone.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+  }
+  function enregistrerBrouillon() {
+    const p = planDuBrouillon(), err = $("e-erreur");
+    const probleme = !p.nom ? "Donnez un nom au plan." : !p.comps.length ? "Ajoutez au moins un composant avec une quantité supérieure à zéro."
+      : (cle(p) !== brouillon.remplace && planDeCle(cle(p))) ? "Un de vos plans personnels porte déjà ce nom : choisissez-en un autre." : null;
+    if (probleme) { err.hidden = false; err.textContent = probleme; if (!p.nom) $("e-nom").focus(); return; }
+    if (brouillon.remplace) {
+      const i = etat.plans.findIndex(x => cle(x) === brouillon.remplace);
+      if (i !== -1) etat.plans[i] = p; else etat.plans.push(p);
+      for (const c of etat.camps) for (const l of c.lignes) if (l.plan === brouillon.remplace) l.plan = cle(p);
+    } else etat.plans.push(p);
+    brouillon = null; sauver(); rendreTout();
+    dire(`Plan « ${p.nom} » enregistré. Il est disponible dans les deux flottes.`);
+  }
+
+  /* ---------- Flottes ---------- */
+  const AGRESS = AGRESSIVITES, CIBLES = TYPES_CIBLE;
+  function resumeCamp(camp) {
+    let nb = 0, minerai = 0;
+    for (const l of camp.lignes) { const p = planDeCle(l.plan); if (!p) continue; nb += l.nb; minerai += coutType(p).minerai * l.nb; }
+    return { nb, minerai };
+  }
+  function rendreCamps() {
+    const plans = tousLesPlans();
+    const options = sel => ["ex", "pub", "rap", "perso"].map(src => {
+      const l = plans.filter(p => p.src === src);
+      return l.length ? `<optgroup label="${ORIGINES[src]}">${l.map(p => `<option value="${esc(cle(p))}"${cle(p) === sel ? " selected" : ""}>${esc(p.nom)} (taille ${decrire(p).taille})</option>`).join("")}</optgroup>` : "";
+    }).join("");
+    const sommes = etat.camps.map(resumeCamp);
+    $("camps").innerHTML = etat.camps.map((camp, k) => `
+      <section class="camp ${k ? "def" : "att"}" aria-labelledby="t-camp${k}">
+        <h2 id="t-camp${k}">2. Flotte ${k ? "du défenseur" : "de l'attaquant"}</h2>
+        <table><thead><tr><th>Plan de vaisseau</th><th>Nombre</th><th><span class="sr">Retirer</span></th></tr></thead><tbody>` +
+        camp.lignes.map((l, i) => `<tr><td><select data-c="${k}" data-l="${i}" data-f="plan" aria-label="Plan, ligne ${i + 1}">` +
+          (planDeCle(l.plan) ? "" : `<option value="${esc(l.plan)}" selected>Plan introuvable : choisissez-en un autre</option>`) + options(l.plan) + `</select></td>` +
+          `<td><input type="number" data-c="${k}" data-l="${i}" data-f="nb" min="1" max="5000" step="1" value="${l.nb}" aria-label="Nombre de vaisseaux, ligne ${i + 1}"></td>` +
+          `<td>${camp.lignes.length > 1 ? `<button type="button" class="lien" data-c="${k}" data-l="${i}" data-f="retirer">Retirer</button>` : ""}</td></tr>`).join("") +
+        `</tbody></table>
+        <div class="rangee" style="margin-top:8px"><button type="button" data-c="${k}" data-f="ajouter">Ajouter un type de vaisseau</button></div>
+        <p class="resume" id="resume-camp${k}"></p>
+        <div class="rangee">
+          <label>Agressivité<select data-c="${k}" data-f="agress">${AGRESS.map(([v, n]) => `<option value="${v}"${v === camp.agress ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+          <label>Cibles visées en priorité<select data-c="${k}" data-f="cible">${CIBLES.map(([v, n]) => `<option value="${v}"${v === camp.cible ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+        </div>
+      </section>`).join("");
+    rendreResumes();
+  }
+  function rendreResumes() {
+    const s = etat.camps.map(resumeCamp);
+    s.forEach((x, k) => {
+      const autre = s[1 - k], ecart = autre.minerai > 0 ? Math.round(100 * (x.minerai - autre.minerai) / autre.minerai) : 0;
+      $("resume-camp" + k).innerHTML = `<b>${nombre(x.nb)}</b> vaisseau${x.nb > 1 ? "x" : ""} · <b>${nombre(x.minerai)}</b> minerai` +
+        (autre.minerai > 0 && x.minerai > 0 ? ` <span class="discret">(${ecart === 0 ? "autant que" : (ecart > 0 ? "+" : "−") + Math.abs(ecart) + " % par rapport à"} l'autre flotte)</span>` : "");
+    });
+  }
+  function rendreTout() { rendrePlans(); rendreCamps(); rendreEditeur(false); $("o-nb").value = String(etat.nb || 0); }
+
+  /* ---------- Comparaison ---------- */
+  function valider() {
+    const erreurs = [];
+    etat.camps.forEach((camp, k) => {
+      const qui = k ? "Flotte du défenseur" : "Flotte de l'attaquant";
+      camp.lignes.forEach((l, i) => {
+        const p = planDeCle(l.plan);
+        if (!p) erreurs.push(`${qui}, ligne ${i + 1} : le plan n'existe plus. Choisissez-en un autre dans la liste.`);
+        else if (!(l.nb >= 1 && l.nb <= 5000 && Number.isInteger(l.nb))) erreurs.push(`${qui}, ligne ${i + 1} : le nombre de vaisseaux doit être un entier entre 1 et 5 000.`);
+      });
+    });
+    const zone = $("erreurs");
+    zone.hidden = erreurs.length === 0;
+    zone.innerHTML = erreurs.length ? "La comparaison ne peut pas être lancée :<ul>" + erreurs.map(e => `<li>${esc(e)}</li>`).join("") + "</ul>" : "";
+    return erreurs.length === 0;
+  }
+  function configCombat() {
+    return { camps: etat.camps.map(camp => {
+      const types = {};
+      for (const l of camp.lignes) {
+        const p = planDeCle(l.plan);
+        if (types[l.plan]) types[l.plan].nb += l.nb;
+        else types[l.plan] = { nom: l.plan, nb: l.nb, xp: 0, moral: 4, px: null, py: null, prio: "defaut", comps: p.comps };
+      }
+      return { agress: camp.agress, cible: camp.cible, heros: { att: 0, def: 0, vit: 0, moral: 0 }, types: Object.keys(types).map(k => types[k]) };
+    }) };
+  }
+  let calcul = null;
+  function lancer() {
+    if (calcul || !valider()) return;
+    const cfg = configCombat();
+    const nbVaisseaux = cfg.camps.reduce((s, c) => s + c.types.reduce((x, t) => x + t.nb, 0), 0);
+    const N = etat.nb > 0 ? etat.nb : nbVaisseaux <= 300 ? 200 : nbVaisseaux <= 1000 ? 50 : 20;
+    const valeurs = cfg.camps.map(c => { const o = {}; for (const t of c.types) o[t.nom] = coutType(t).minerai; return o; });
+    const departs = cfg.camps.map((c, k) => ({ nb: c.types.reduce((s, t) => s + t.nb, 0), minerai: c.types.reduce((s, t) => s + t.nb * valeurs[k][t.nom], 0) }));
+    const vide = () => ({ a: 0, d: 0, mutuel: 0, nul: 0, rounds: 0, surv: [0, 0], minerai: [0, 0], dispo: [0, 0], tirees: [0, 0], perdus: [0, 0], deb: [0, 0], parType: [{}, {}], parRound: [] });
+    const acc = MOTEURS.map(vide);
+    calcul = { arret: false };
+    $("b-lancer").disabled = true; $("b-stop").hidden = false; $("resultats").hidden = true;
+    let fait = 0;
+    const debutTotal = performance.now();
+    const lot = () => {
+      const debut = performance.now();
+      while (fait < N && !calcul.arret && performance.now() - debut < 80) {
+        MOTEURS.forEach((m, i) => {
+          const r = resoudreCombat(cfg, m.opts, 2026 + fait * 7919, false), s = acc[i];
+          if (r.vainqueur === "A") s.a++; else if (r.vainqueur === "D") s.d++; else if (r.vainqueur === "AD") s.mutuel++; else s.nul++;
+          s.rounds += r.nbRounds;
+          for (let k = 0; k < 2; k++) {
+            s.surv[k] += r.survivants[k]; s.dispo[k] += r.armesDisponibles[k]; s.tirees[k] += r.armesTirees[k]; s.perdus[k] += r.toursPerdus[k]; s.deb[k] += r.debordements[k];
+            for (const t in r.survivantsParType[k]) { s.parType[k][t] = (s.parType[k][t] || 0) + r.survivantsParType[k][t]; s.minerai[k] += r.survivantsParType[k][t] * valeurs[k][t]; }
+          }
+          r.parRound.forEach((x, n) => { const p = s.parRound[n] || (s.parRound[n] = [0, 0, 0]); p[0] += x[0]; p[1] += x[1]; p[2]++; });
+        });
+        fait++;
+      }
+      $("progression").innerHTML = `<progress max="${N}" value="${fait}"></progress> ${fait} combats sur ${N} par moteur…`;
+      if (fait < N && !calcul.arret) return setTimeout(lot, 0);
+      const duree = ((performance.now() - debutTotal) / 1000).toFixed(1);
+      $("progression").textContent = (calcul.arret && fait < N ? `Calcul arrêté après ${fait} combats sur ${N}.` : `${fait} combats par moteur calculés en ${duree} s.`);
+      calcul = null; $("b-lancer").disabled = false; $("b-stop").hidden = true;
+      if (fait > 0) afficher(cfg, acc, fait, departs);
+    };
+    lot();
+  }
+
+  function afficher(cfg, acc, N, departs) {
+    const pc = (x, tot) => tot > 0 ? Math.round(100 * x / tot) : 0;
+    const moy = x => x / N;
+    const dec = x => x.toLocaleString("fr-FR", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+    const reste = (s, k) => pc(moy(s.minerai[k]), departs[k].minerai);          // % du minerai de départ encore en vie
+    const usage = (s, k) => pc(s.tirees[k], s.dispo[k]);
+    // phrase de synthèse
+    const issue = s => {
+      const a = reste(s, 0), d = reste(s, 1), e = a - d;
+      const qui = Math.abs(e) < 10 ? "combat équilibré" : (e > 0 ? "avantage à l'attaquant" : "avantage au défenseur") + (Math.abs(e) >= 50 ? " (écrasant)" : Math.abs(e) >= 25 ? " (net)" : " (léger)");
+      return `l'attaquant garde <b>${a} %</b> de sa flotte et le défenseur <b>${d} %</b> : ${qui}`;
+    };
+    const ligne = (titre, f, aide) => `<tr><td>${titre}${aide ? `<br><span class="discret">${aide}</span>` : ""}</td>` + acc.map(s => `<td class="num">${f(s)}</td>`).join("") + "</tr>";
+    const groupe = t => `<tr class="groupe"><th colspan="3" scope="colgroup">${t}</th></tr>`;
+    let h = `<div class="verdict"><p><b>${MOTEURS[0].nom}</b> : ${issue(acc[0])}.</p><p><b>${MOTEURS[1].nom}</b> : ${issue(acc[1])}.</p></div>
+      <p class="discret">Moyennes sur ${N} combats par moteur, avec les mêmes flottes et les mêmes tirages de départ. « Garde X % de sa flotte » compte la valeur en minerai des vaisseaux encore en vie à la fin du combat.</p>
+      <div class="defile"><table><thead><tr><th>Mesure</th>${MOTEURS.map(m => `<th class="num">${m.nom}</th>`).join("")}</tr></thead><tbody>` +
+      groupe("Issue des combats") +
+      ligne("Victoires de l'attaquant", s => pc(s.a, N) + " %", "le défenseur est anéanti") +
+      ligne("Victoires du défenseur", s => pc(s.d, N) + " %", "l'attaquant est anéanti") +
+      ligne("Combats sans vainqueur", s => pc(s.nul + s.mutuel, N) + " %", "les deux flottes cessent le combat, ou se détruisent mutuellement") +
+      ligne("Durée moyenne", s => dec(moy(s.rounds)) + " rounds") +
+      [0, 1].map(k => groupe(`<span class="${k ? "c-def" : "c-att"}">${NOMS_CAMP[k]}</span> — ${nombre(departs[k].nb)} vaisseaux, ${nombre(departs[k].minerai)} minerai au départ`) +
+        ligne("Valeur encore en vie", s => `<b>${reste(s, k)} %</b>`, "part du minerai de départ") +
+        ligne("Vaisseaux survivants", s => `${dec(moy(s.surv[k]))} sur ${nombre(departs[k].nb)}`) +
+        ligne("Armes qui ont tiré", s => usage(s, k) + " %", "part des armes disponibles réellement utilisées à chaque round") +
+        ligne("Tours perdus par combat", s => dec(moy(s.perdus[k])), "un vaisseau armé ne tire pas : sa cible a été détruite avant son tour") +
+        ligne("Changements de cible par combat", s => dec(moy(s.deb[k])), "cible détruite, le vaisseau continue sur une autre (nouveau moteur seulement)")).join("") +
+      "</tbody></table></div>";
+    // survivants par plan
+    h += `<h3>Survivants par plan de vaisseau</h3><div class="defile"><table><thead><tr><th>Flotte</th><th>Plan</th><th class="num">Au départ</th>${MOTEURS.map(m => `<th class="num">${m.nom}</th>`).join("")}</tr></thead><tbody>` +
+      cfg.camps.map((c, k) => c.types.map(t => `<tr><td class="${k ? "c-def" : "c-att"}">${NOMS_CAMP[k]}</td><td>${esc(planDeCle(t.nom).nom)}</td><td class="num">${nombre(t.nb)}</td>` +
+        acc.map(s => `<td class="num">${dec(moy(s.parType[k][t.nom] || 0))}</td>`).join("") + "</tr>").join("")).join("") + "</tbody></table></div>";
+    // round par round
+    const nbRounds = Math.max(acc[0].parRound.length, acc[1].parRound.length);
+    h += `<details><summary>Vaisseaux restants round par round</summary><p class="discret">Moyenne des combats encore en cours à ce round.</p><div class="defile"><table><thead><tr><th>Fin du round</th>` +
+      MOTEURS.map(m => `<th class="num">${m.nom}<br>attaquant</th><th class="num">${m.nom}<br>défenseur</th>`).join("") + "</tr></thead><tbody>";
+    for (let n = 0; n < nbRounds; n++)
+      h += `<tr><td>${n + 1}</td>` + acc.map(s => { const p = s.parRound[n]; return p ? `<td class="num">${dec(p[0] / p[2])}</td><td class="num">${dec(p[1] / p[2])}</td>` : '<td class="num">—</td><td class="num">—</td>'; }).join("") + "</tr>";
+    h += "</tbody></table></div></details>";
+    $("res-contenu").innerHTML = h;
+    $("resultats").hidden = false;
+    $("resultats").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("t-resultats").focus({ preventScroll: true });
+  }
+
+  /* ---------- Événements ---------- */
+  $("b-nouveau-plan").addEventListener("click", () => ouvrirEditeur(null));
+  $("b-lancer").addEventListener("click", lancer);
+  $("b-stop").addEventListener("click", () => { if (calcul) calcul.arret = true; });
+  $("o-nb").addEventListener("change", e => { etat.nb = parseInt(e.target.value, 10) || 0; sauver(); });
+  $("f-rapport").addEventListener("change", e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    f.text().then(t => {
+      const plans = lirePlans(analyserXml(t), "plans > p, PLANS > P", "rap");
+      if (!plans.length) throw new Error("aucun plan de vaisseau trouvé. Vérifiez qu'il s'agit bien de votre rapport au format XML");
+      etat.plans = etat.plans.filter(p => p.src !== "rap" || !plans.some(n => n.nom === p.nom)).concat(plans);
+      sauver(); rendreTout();
+      dire(`${plans.length} plan${plans.length > 1 ? "s" : ""} importé${plans.length > 1 ? "s" : ""} depuis votre rapport, rangé${plans.length > 1 ? "s" : ""} sous « Mon rapport » dans la liste et dans les flottes.`);
+    }).catch(err => dire("Import impossible : " + err.message + ".", "erreur"));
+    e.target.value = "";
+  });
+  $("etat-publics").addEventListener("click", e => { if (e.target.id === "b-reessayer") chargerPublics(0); });
+  $("etat-publics").addEventListener("change", e => {
+    if (e.target.id !== "f-publics" || !e.target.files[0]) return;
+    e.target.files[0].text().then(t => { integrerPublics(t); publicsCharges(); })
+      .catch(err => { const z = $("etat-publics"); z.className = "message erreur"; z.textContent = "Fichier inutilisable : " + err.message + "."; });
+  });
+  $("liste-plans").addEventListener("click", e => {
+    const copier = e.target.getAttribute("data-copier"), suppr = e.target.getAttribute("data-supprimer");
+    if (copier) ouvrirEditeur(planDeCle(copier));
+    if (suppr) {
+      const i = etat.plans.findIndex(p => cle(p) === suppr);
+      if (i === -1) return;
+      const retire = etat.plans.splice(i, 1)[0];
+      sauver(); rendreTout();
+      dire(`Plan « ${retire.nom} » supprimé.`, "ok", () => { etat.plans.splice(i, 0, retire); sauver(); rendreTout(); dire(`Plan « ${retire.nom} » rétabli.`); });
+    }
+  });
+  $("msg-plans").addEventListener("click", e => { if (e.target.id === "b-annuler-suppr" && annulation) annulation(); });
+  $("editeur").addEventListener("input", e => {
+    if (!brouillon) return;
+    if (e.target.id === "e-nom") { brouillon.nom = e.target.value; return; }
+    const i = parseInt(e.target.getAttribute("data-i"), 10), champ = e.target.getAttribute("data-e");
+    if (champ === "qte") { brouillon.comps[i].qte = Math.max(0, Math.min(5000, parseInt(e.target.value, 10) || 0)); $("e-resume").innerHTML = resumeBrouillon(); }
+  });
+  $("editeur").addEventListener("change", e => {
+    if (!brouillon) return;
+    const i = parseInt(e.target.getAttribute("data-i"), 10), champ = e.target.getAttribute("data-e");
+    if (champ === "base") brouillon.comps[i].base = e.target.value;
+    if (champ === "niv") brouillon.comps[i].niv = parseInt(e.target.value, 10);
+    if (champ === "base" || champ === "niv") $("e-resume").innerHTML = resumeBrouillon();
+  });
+  $("editeur").addEventListener("click", e => {
+    if (!brouillon) return;
+    if (e.target.id === "e-ajouter") { brouillon.comps.push({ base: "laser", niv: 0, qte: 1 }); rendreEditeur(false); }
+    else if (e.target.id === "e-annuler") { brouillon = null; rendreEditeur(false); $("b-nouveau-plan").focus(); }
+    else if (e.target.id === "e-enregistrer") enregistrerBrouillon();
+    else if (e.target.getAttribute("data-e") === "retirer") { brouillon.comps.splice(parseInt(e.target.getAttribute("data-i"), 10), 1); rendreEditeur(false); }
+  });
+  $("camps").addEventListener("change", e => {
+    const k = e.target.getAttribute("data-c"), f = e.target.getAttribute("data-f"), l = e.target.getAttribute("data-l");
+    if (k === null) return;
+    const camp = etat.camps[k];
+    if (f === "plan") { camp.lignes[l].plan = e.target.value; sauver(); rendreCamps(); return; }
+    if (f === "nb") camp.lignes[l].nb = parseInt(e.target.value, 10) || 0;
+    if (f === "agress") camp.agress = parseInt(e.target.value, 10);
+    if (f === "cible") camp.cible = parseInt(e.target.value, 10);
+    sauver(); rendreResumes();
+  });
+  $("camps").addEventListener("input", e => {
+    if (e.target.getAttribute("data-f") !== "nb") return;
+    etat.camps[e.target.getAttribute("data-c")].lignes[e.target.getAttribute("data-l")].nb = parseInt(e.target.value, 10) || 0;
+    rendreResumes();
+  });
+  $("camps").addEventListener("click", e => {
+    const k = e.target.getAttribute("data-c"), f = e.target.getAttribute("data-f");
+    if (k === null) return;
+    if (f === "ajouter") { const p = tousLesPlans()[0]; etat.camps[k].lignes.push({ plan: cle(p), nb: 10 }); sauver(); rendreCamps(); }
+    if (f === "retirer") { etat.camps[k].lignes.splice(e.target.getAttribute("data-l"), 1); sauver(); rendreCamps(); }
+  });
+
+  rendreTout();
+  chargerPublics(0);
+})();
+
+if (typeof module !== "undefined") module.exports = { resoudreCombat, creerVaisseau, coutType, infoComposant, INERTES, tailleDeCases, capMouvement, puissance, NB_CIBLES };
+</script>
+</body>
+</html>
