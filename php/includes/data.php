@@ -991,7 +991,7 @@ WHERE rank_age_dor <= 5
     static function forumSujet($id, $user)
     {
         $stmt = self::$pdo->prepare(
-            'SELECT ' . self::FORUM_POST_COLS . ', p.body FROM _post p LEFT JOIN aa_registre r ON r.NUMERO = p.id_author
+            'SELECT ' . self::FORUM_POST_COLS . ', p.body, p.updated_at FROM _post p LEFT JOIN aa_registre r ON r.NUMERO = p.id_author
              WHERE p.id_post = :id OR p.id_parent = :id2
              ORDER BY (p.id_post = :id3) DESC, p.record ASC, p.id_post ASC'
         );
@@ -1013,6 +1013,7 @@ WHERE rank_age_dor <= 5
                 'auteur' => self::forumAuteur($row),
                 'profil' => $profil,
                 'date' => format_date($row['record']),
+                'modifie' => $row['updated_at'] ? format_date($row['updated_at']) : null,
                 'corps' => self::forumCorps($row['body']),
                 'editable' => $user && (int) $row['id_author'] === $user['numero'],
             ];
@@ -1197,9 +1198,72 @@ WHERE rank_age_dor <= 5
         list($titre, $corps, $erreurs) = self::forumValider($titre, $corps, $message['estSujet']);
         if ($erreurs) return $erreurs;
 
-        $stmt = self::$pdo->prepare('UPDATE _post SET title = :t, body = :b WHERE id_post = :id');
-        $stmt->execute(['t' => $message['estSujet'] ? $titre : $message['titre'], 'b' => $corps, 'id' => $message['id']]);
+        if (!$message['estSujet']) $titre = $message['titre'];
+
+        $pdo = self::$pdo;
+        $pdo->beginTransaction();
+        try {
+            $stmt = $pdo->prepare('SELECT title, body, record, updated_at FROM _post WHERE id_post = :id FOR UPDATE');
+            $stmt->execute(['id' => $message['id']]);
+            $avant = $stmt->fetch(PDO::FETCH_ASSOC);
+            // Enregistrement sans changement : ni version dans l'historique, ni date de modification
+            $inchange = $avant && $avant['title'] === $titre
+                && ($avant['body'] === $corps || self::forumCorps($avant['body']) === self::forumCorps($corps));
+            if ($avant && !$inchange) {
+                // L'ancienne version part dans l'historique, datée du moment où elle avait été écrite
+                $pdo->prepare('INSERT INTO _post_history (id_post, title, body, record) VALUES (:id, :t, :b, :r)')
+                    ->execute(['id' => $message['id'], 't' => $avant['title'], 'b' => $avant['body'],
+                               'r' => $avant['updated_at'] ? $avant['updated_at'] : $avant['record']]);
+                $pdo->prepare('UPDATE _post SET title = :t, body = :b, updated_at = NOW() WHERE id_post = :id')
+                    ->execute(['t' => $titre, 'b' => $corps, 'id' => $message['id']]);
+            }
+            $pdo->commit();
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
         return [];
+    }
+
+    /**
+     * Historique des modifications d'un message : version actuelle puis anciennes versions, de la plus récente
+     * à la plus ancienne (HTML nettoyé). Renvoie null si le message n'existe pas.
+     */
+    static function forumHistorique($id)
+    {
+        $stmt = self::$pdo->prepare(
+            'SELECT ' . self::FORUM_POST_COLS . ', p.body, p.updated_at, s.title AS titre_sujet
+             FROM _post p
+             LEFT JOIN aa_registre r ON r.NUMERO = p.id_author
+             LEFT JOIN _post s ON s.id_post = p.id_parent
+             WHERE p.id_post = :id'
+        );
+        $stmt->execute(['id' => (int) $id]);
+        $m = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$m) return null;
+
+        $estSujet = !$m['id_parent'];
+        $versions = [[
+            'date' => format_date($m['updated_at'] ? $m['updated_at'] : $m['record']),
+            'titre' => $m['title'],
+            'corps' => self::forumCorps($m['body']),
+            'actuelle' => true,
+        ]];
+        $stmt = self::$pdo->prepare('SELECT title, body, record FROM _post_history WHERE id_post = :id ORDER BY record DESC, id_history DESC');
+        $stmt->execute(['id' => (int) $id]);
+        foreach ($stmt as $h) {
+            $versions[] = ['date' => format_date($h['record']), 'titre' => $h['title'], 'corps' => self::forumCorps($h['body']), 'actuelle' => false];
+        }
+        return [
+            'id' => (int) $m['id_post'],
+            'idForum' => (int) $m['id_forum'],
+            'idSujet' => $estSujet ? (int) $m['id_post'] : (int) $m['id_parent'],
+            'estSujet' => $estSujet,
+            'titreSujet' => $estSujet || $m['titre_sujet'] === null ? $m['title'] : $m['titre_sujet'],
+            'auteur' => self::forumAuteur($m),
+            'versions' => $versions,
+            'nbVersions' => count($versions),
+        ];
     }
 
     /**

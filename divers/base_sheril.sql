@@ -34,7 +34,19 @@ CREATE TABLE _post
     id_author INT          NULL,
     title     VARCHAR(255) NOT NULL,
     body      MEDIUMTEXT   NOT NULL,
-    record    DATETIME     NOT NULL
+    record    DATETIME     NOT NULL,
+    updated_at DATETIME    NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Anciennes versions des messages modifiés (record = date à laquelle la version avait été écrite)
+CREATE TABLE _post_history
+(
+    id_history INT AUTO_INCREMENT PRIMARY KEY,
+    id_post    INT          NOT NULL,
+    title      VARCHAR(255) NOT NULL,
+    body       MEDIUMTEXT   NOT NULL,
+    record     DATETIME     NOT NULL,
+    KEY idx_post (id_post)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE INDEX idx_forum ON _post(id_forum);
 CREATE INDEX idx_parent ON _post(id_parent);

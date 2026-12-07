@@ -345,6 +345,12 @@ $app->any('/forum/topic/{id:\d+}', 'pages/forum/topic', function ($p) {
             'erreurs' => $erreurs, 'form' => ['corps' => $corps]];
 });
 // Modifier un de ses messages
+$app->get('/forum/post/{id:\d+}/historique', 'pages/forum/historique', function ($p) {
+    $message = Data::forumHistorique($p['id']);
+    if (!$message) Mini::abort(404);
+    return ['title' => 'Historique du message', 'message' => $message, 'forum' => Data::forumGet($message['idForum'])];
+});
+
 $app->any('/forum/post/{id:\d+}/edit', 'pages/forum/edit', function ($p) {
     $user = exiger_connexion();
     $message = Data::forumMessage($p['id']);

@@ -86,6 +86,7 @@ pages/play/console.twig     → console d'ordres : iframe pleine hauteur (.page-
                               mêmes groupes que ordres/menu.php3)
 pages/forum/_layout.twig    → sous-gabarit du forum : fil d'Ariane (main > nav, bloc `ariane`) + bloc `forum`
 pages/forum/index.twig      → catégories et forums ; forum.twig → sujets d'un forum ; topic.twig → messages + réponse
+pages/forum/historique.twig → /forum/post/{id}/historique (public) : versions successives d'un message modifié
 pages/forum/edit.twig       → nouveau sujet / modification d'un message ; _editor.twig → éditeur Quill (CDN jsdelivr)
 pages/stats/index.twig      → /statistiques : liens (Data::getStatsLiens) + iframe .page-frame, repris de stats.php
                               (pages générées par le moteur dans stats/*.htm, archives stats/statsT<n>.zip) ;
@@ -155,13 +156,18 @@ Les templates sont compilés en PHP et mis en cache dans `sys_get_temp_dir()/min
 ### Forum
 
 - Routes : `/forum`, `/forum/{id}`, `/forum/{id}/new`, `/forum/topic/{id}` (GET + POST réponse),
-  `/forum/post/{id}/edit` (auteur uniquement). Logique dans `Data::forum*()`.
+  `/forum/post/{id}/edit` (auteur uniquement), `/forum/post/{id}/historique`. Logique dans `Data::forum*()`.
 - Tables `_category` → `_forum` → `_post`. Un sujet est un `_post` sans `id_parent` (NULL ou 0) ; les réponses
   ont `id_parent` = id du sujet. `id_author` = `aa_registre.NUMERO`.
 - `id_author = 0` (`Data::FORUM_MJ`) : message du **Maître du jeu**, qui n'a pas de compte (messages insérés
   directement en base). Affiché « Myst » (pseudo du MJ), sans numéro ni lien, avec l'avatar `assets/img/avatar/mj.png`.
   Un auteur absent de `aa_registre` (commandant disparu) reste affiché « Inconnu » : toutes les requêtes font
   un `LEFT JOIN aa_registre`, à conserver. Nom de l'auteur dans les listes : partiel `pages/forum/_auteur.twig`.
+- Modification d'un message (`Data::forumModifier`) : l'ancienne version (titre + corps) est copiée dans
+  `_post_history` (`record` = date à laquelle cette version avait été écrite) et `_post.updated_at` reçoit la date
+  (NULL = jamais modifié ; renseigné par le code, pas par un `ON UPDATE`, pour qu'une correction en base ne compte pas).
+  Un enregistrement sans changement ne crée pas de version. Le sujet affiche « modifié le … » avec un lien vers
+  l'historique (`Data::forumHistorique`). Script de migration : `../divers/migration_post_history.sql`.
 - Le corps des messages est du HTML Quill (ou du BBCode pour les anciens) stocké brut et **nettoyé à l'affichage**
   par `Data::forumCorps()` : toujours passer par cette fonction avant un `|raw`.
 - Dans un sujet, chaque message a le profil de l'auteur à gauche (`Data::forumProfils`) : avatar de race

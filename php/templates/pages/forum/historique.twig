@@ -1,0 +1,35 @@
+{% extends "pages/forum/_layout.twig" %}
+
+{% block ariane %}
+    <a href="/forum/{{ forum.id }}">{{ forum.nom }}</a>
+    <a href="/forum/topic/{{ message.idSujet }}#post-{{ message.id }}">{{ message.titreSujet }}</a>
+    <a href="/forum/post/{{ message.id }}/historique" aria-current="page">Historique</a>
+{% endblock %}
+
+{% block forum %}
+    <h1 class="forum-sujet">Historique du message</h1>
+    <p>
+        Message de {% set auteur = message.auteur %}{% include 'pages/forum/_auteur' %} dans
+        <a href="/forum/topic/{{ message.idSujet }}#post-{{ message.id }}">{{ message.titreSujet }}</a> :
+        {% if message.nbVersions > 1 %}
+            {{ message.nbVersions }} versions, de la plus récente à la plus ancienne.
+        {% else %}
+            ce message n'a jamais été modifié.
+        {% endif %}
+    </p>
+
+    {% for v in message.versions %}
+        <section class="card">
+            <header>
+                <h2>
+                    {% if v.actuelle %}Version actuelle{% elseif loop.last %}Version d'origine{% else %}Ancienne version{% endif %}
+                    · <time>{{ v.date }}</time>
+                </h2>
+            </header>
+            <article class="forum-corps">
+                {% if message.estSujet %}<p><strong>Titre :</strong> {{ v.titre }}</p>{% endif %}
+                {{ v.corps|raw }}
+            </article>
+        </section>
+    {% endfor %}
+{% endblock %}

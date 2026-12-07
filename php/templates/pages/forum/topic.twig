@@ -35,7 +35,10 @@
             {# Contenu du message, à droite #}
             <div class="forum-message__contenu">
                 <div class="forum-message__meta">
-                    <a href="#post-{{ m.id }}"><time>{{ m.date }}</time></a>
+                    <span>
+                        <a href="#post-{{ m.id }}"><time>{{ m.date }}</time></a>
+                        {% if m.modifie %}· <a href="/forum/post/{{ m.id }}/historique" title="Voir l'historique des modifications">modifié le <time>{{ m.modifie }}</time></a>{% endif %}
+                    </span>
                     {% if m.editable %}<a href="/forum/post/{{ m.id }}/edit">modifier</a>{% endif %}
                 </div>
                 <div class="forum-corps">{{ m.corps|raw }}</div>
