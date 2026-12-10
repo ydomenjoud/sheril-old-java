@@ -124,7 +124,7 @@ public class Rapport {
                     """
 						const marchandisesBonusList = [
 						/* "produits alimentaires" */		"+5% sur le taux d'augmentation de la population.",
-						/* "dechets" */					 	"-1 en stab par 100 déchets",
+						/* "dechets" */					 	"Ni bonus ni malus",
 						/* "articles de luxe" */			"+10% sur les revenus.",
 						/* "holofilms et hololivres" */		"+1% de stabilité.",
 						/* "Systèmes de guidage" */			"Ni bonus ni malus",

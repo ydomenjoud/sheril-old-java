@@ -574,8 +574,8 @@ public class Planete implements Serializable {
 		int retour = 0;
 		if (productionMarchandise == mar)
 			retour = retour + nombreProductionMarchandise;
-		if (mar == 1) {
-			retour = retour + sommeNiveauBatiment()/10;
+		if (mar == Const.PRODUIT_DECHETS) {
+//			retour = retour + sommeNiveauBatiment()/10;
 		} else {
 			retour = retour + 5 * sommeNiveauBatimentParCaracEtValeur( Const.BATIMENT_CAPACITE_PRODUCTION_MARCHANDISE, mar + 1);
 		}

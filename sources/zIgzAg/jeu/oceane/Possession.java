@@ -334,10 +334,10 @@ public class Possession implements Serializable {
 		if (possedeStockImportantPoste(Const.PRODUIT_HOLOFILM)) {
 			mod_post = mod_post + 1;
 		}
-		int nbDeDechets = getQuantiteMarchandise(Const.PRODUIT_DECHETS);
-		if (nbDeDechets > 0) {
-			mod_dechet = -(nbDeDechets/100);
-		}
+//		int nbDeDechets = getQuantiteMarchandise(Const.PRODUIT_DECHETS);
+//		if (nbDeDechets > 0) {
+//			mod_dechet = -(nbDeDechets/100);
+//		}
 
 		// Position à la capitale
 		if (c.getCapitale() == null)
