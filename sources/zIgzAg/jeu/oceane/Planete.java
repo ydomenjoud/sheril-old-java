@@ -7,6 +7,7 @@ package zIgzAg.jeu.oceane;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -869,15 +870,28 @@ public class Planete implements Serializable {
 	public int calculeProgressionPop(int race) {
 		if (calculeMaxPopDeBase(race) == 0)
 			return 0;
-		int retour;
-		retour = 6
-				+ (type / 10)
-				+ (calculeMaxPopDeBase(race) / 800)
-				+ (terraformation * 3)
-				+ (Const.RACES_ATMOSPHERES[race][atmosphere]/2)
-				+ Const.RACES_CARACTERISTIQUES[race][Const.RACE_CARACTERISTIQUE_AUGMENTATION_POPULATION]
-		;
+		int retour = 0;
+		for (int valeur : detailProgressionPop(race).values())
+			retour += valeur;
 		return Math.max(retour, 1);
+	}
+
+	/**
+	 * Détail, par origine, des points de progression de population (en %) propres à la planète.
+	 * La somme des valeurs est le taux renvoyé par calculeProgressionPop.
+	 */
+	public Map<String, Integer> detailProgressionPop(int race) {
+		Map<String, Integer> detail = new LinkedHashMap<>();
+		int maxPop = calculeMaxPopDeBase(race);
+		if (maxPop == 0)
+			return detail;
+		detail.put("base", 6);
+		detail.put("type de planète", type / 10);
+		detail.put("population max", maxPop / 800);
+		detail.put("terraformation", terraformation * 3);
+		detail.put("atmosphère", Const.RACES_ATMOSPHERES[race][atmosphere] / 2);
+		detail.put("race", Const.RACES_CARACTERISTIQUES[race][Const.RACE_CARACTERISTIQUE_AUGMENTATION_POPULATION]);
+		return detail;
 	}
 
 	public int augmentationMoyenne() {

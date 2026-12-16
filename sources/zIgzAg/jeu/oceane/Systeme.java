@@ -368,28 +368,34 @@ public class Systeme implements Serializable {
 
 	public int evolutionPopulation(int numero, Possession pos) {
 		int excedent = 0;
-		int modPolitique = 0;
-		Commandant c = Univers.getCommandant(numero);
-		int reput = c.getStatutReputationIndex();
-
-		if (pos.getPolitique() == Const.POLITIQUE_EXPANSION)
-			modPolitique = 5;
-		if (pos.getPolitique() == Const.POLITIQUE_INTEGRISME)
-			modPolitique = 10;
+		int modificateur = 0;
+		for (int valeur : detailModificateursPopulation(pos).values())
+			modificateur += valeur;
 
 		boolean esclavagisme = pos.getPolitique() == Const.POLITIQUE_ESCLAVAGISTE;
 
-		int modPoste = 0;
-		if (pos.possedeStockImportantPoste(Const.PRODUIT_NOURRITURE))
-			modPoste = modPoste + 5;
-		if (pos.possedeStockImportantPoste(Const.PRODUIT_MEDICAMENT))
-			modPoste = modPoste + 10;
-
 		for (int i = 0; i < pla.length; i++)
 			if (pla[i].estProprio(numero))
-				excedent += pla[i].evolutionPopulation(modPolitique + modPoste,
+				excedent += pla[i].evolutionPopulation(modificateur,
 						esclavagisme, true);
 		return excedent;
+	}
+
+	/**
+	 * Détail, par origine, des bonus de progression de population (en %) apportés par le
+	 * système (politique, stocks du poste commercial) à toutes les planètes du propriétaire.
+	 */
+	public static Map<String, Integer> detailModificateursPopulation(Possession pos) {
+		Map<String, Integer> detail = new LinkedHashMap<>();
+		if (pos.getPolitique() == Const.POLITIQUE_EXPANSION)
+			detail.put("politique d'expansion", 5);
+		if (pos.getPolitique() == Const.POLITIQUE_INTEGRISME)
+			detail.put("politique intégriste", 10);
+		if (pos.possedeStockImportantPoste(Const.PRODUIT_NOURRITURE))
+			detail.put("nourriture", 5);
+		if (pos.possedeStockImportantPoste(Const.PRODUIT_MEDICAMENT))
+			detail.put("médicaments", 10);
+		return detail;
 	}
 
 	public void evolutionMinerai(int numero) {

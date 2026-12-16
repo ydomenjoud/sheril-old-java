@@ -2690,6 +2690,36 @@ public class Rapport {
 		return df.format(a);
 	}
 
+	/**
+	 * " (+XX%)" de progression de population prévue au prochain tour pour la planète,
+	 * avec le détail du calcul en infobulle.
+	 */
+	private String getProgressionPopSpan(Planete pl, int race, Possession pos) {
+		String valeur;
+		String tooltip;
+		if (pl.getRevolte()) {
+			valeur = "<span class='moins'>+0%</span>";
+			tooltip = "Planète en révolte : pas de croissance";
+		} else if (pos.getPolitique() == Const.POLITIQUE_ESCLAVAGISTE) {
+			valeur = "<span class='plus'>+10</span>";
+			tooltip = "Politique esclavagiste : +10 de population par tour, sans autre bonus";
+		} else {
+			Map<String, Integer> detail = new LinkedHashMap<>(pl.detailProgressionPop(race));
+			detail.putAll(Systeme.detailModificateursPopulation(pos));
+			int total = 0;
+			List<String> termes = new ArrayList<>();
+			for (Map.Entry<String, Integer> e : detail.entrySet()) {
+				if (e.getValue() == 0)
+					continue;
+				total += e.getValue();
+				termes.add((e.getValue() > 0 ? "+" : "") + e.getValue() + "% " + e.getKey());
+			}
+			valeur = "<span class='plus'>+" + total + "%</span>";
+			tooltip = String.join(", ", termes);
+		}
+		return " <span data-tooltip=\"" + tooltip + "\">(" + valeur + ")</span>";
+	}
+
 	private String getPlaneteBuildingSpan(Planete pl, List<Batiment> batList, String title){
 		String tooltip = String.join("&#10;", batList.stream().distinct().map(t2 -> pl.getBatimentsDeType(t2.getCode()).length + " " + t2.getNomComplet(Locale.getDefault())).toList());
 		int count = batList.size();
@@ -3025,9 +3055,12 @@ public class Rapport {
 			} else {
 				int race = racesPresentes[0];
 				String classeRace = "race" + race;
-				b[bligne][bcol++] = getTD(BaliseHTML.CENTER, null).ajout(getSpan(classeRace).ajout(
+				BaliseHTML tdPop = getTD(BaliseHTML.CENTER, null).ajout(getSpan(classeRace).ajout(
 						pl.getPopActuelle(race)+ "/" + pl.calculeMaxPop(race)
 				));
+				if (proprio && p != null)
+					tdPop.ajout(getText(getProgressionPopSpan(pl, race, p)));
+				b[bligne][bcol++] = tdPop;
 			}
 
 

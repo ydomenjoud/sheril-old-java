@@ -27,21 +27,9 @@
     </nav>
 </div>
 
-<P><B><BR><BR> Les différents ordres qui vous sont accessibles sont indiqués dans la fenêtre de gauche.
-<BR><BR>
- Ils sont énumérés <FONT class="important"><i> dans l'ordre de résolution du tour</font></i>.
-Ainsi, par exemple les ordres de <i>déplacement de flotte</i> seront résolus après ceux consistant à <i>diviser une flotte</i>.
-<BR><BR>
- Pour passer un ordre, il vous suffit de cliquer sur le lien correspondant et de remplir les différents champs proposés. 
-Une aide succinte est disponible pour chaque ordre, et elle normallement suffisante pour débuter sans lire les règles.
-<BR><BR>
- Vous pouvez passer passer vos ordres en une ou en plusieurs fois, de jeudi à mercredi 20h.
- Par contre les ordres passés après mercredi 20h ne seront plus pris en compte.
-<BR><BR></P>
-<P><DIV ALIGN="center"><B><FONT SIZE="6" class="important">Bonne chance, Commandant!</FONT></B></DIV></P>
-
 <?php
 include_once "../script/fonctions.txt";
+$messageSchema = null;
 if (array_key_exists('tache', $_POST) && $_POST['tache'] === 'schema') {
     // schéma quelconque (construction, déplacement, recherche, revenus) : le type est lu dans le préfixe, sinon deviné
     include_once "schemas.php";
@@ -49,21 +37,51 @@ if (array_key_exists('tache', $_POST) && $_POST['tache'] === 'schema') {
         "construction" => "construction",
         "deplacement" => "déplacement de flotte",
         "recherche" => "recherche (affectations remplacées)",
+        "transfert" => "transfert",
         "revenus" => "revenus",
     );
     list($typeSchema, $nbOrdresAjoutes) = schemaImporter($base, $commandant, array_key_exists('schema', $_POST) ? $_POST['schema'] : '');
-    echo "<p><b>$nbOrdresAjoutes ordre(s) ajouté(s) depuis le schéma de " . $libellesSchema[$typeSchema] . ".</b></p>";
+    $messageSchema = "$nbOrdresAjoutes ordre(s) ajouté(s) depuis le schéma de " . $libellesSchema[$typeSchema] . ".";
 }
 ?>
-<form action="<?php echo $nom_page; ?>" method="POST">
-    <input type="hidden" name="tache" value="schema" />
-    <label>
-        Ajouter des ordres depuis un schéma (construction, déplacement, recherche, revenus) :
-        <input type="text" name="schema" />
-    </label>
-    <input type="submit" name="ajout" value="Envoyer ces ordres" />
-    ( créer un <a target="_blank" href="https://ydomenjoud.github.io/test-interface-sheril/#/">schema</a> ; le type est reconnu automatiquement ; les ordres déjà passés sont conservés, sauf pour la recherche qui est remplacée )
-</form>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch; margin: 24px 0;">
+    <!-- à gauche (40 %) : saisie d'un schéma -->
+    <section class="card" style="flex: 0 0 40%; min-width: 280px; box-sizing: border-box;">
+        <header><h2>Importer un schéma</h2></header>
+        <article>
+            <?php if ($messageSchema !== null) { ?>
+                <p class="banner banner--positive"><?php echo $messageSchema; ?></p>
+            <?php } ?>
+            <form class="form" action="<?php echo $nom_page; ?>" method="POST">
+                <input type="hidden" name="tache" value="schema" />
+                <label class="field">
+                    <span>Schéma à importer</span>
+                    <textarea name="schema" rows="6" required placeholder="Collez ici le schéma copié depuis l'outil d'aide"></textarea>
+                    <small>Construction, déplacement, recherche ou revenus : le type est reconnu automatiquement.</small>
+                </label>
+                <button type="submit" name="ajout" value="Envoyer ces ordres" class="button button--primary">Envoyer ces ordres</button>
+            </form>
+            <p>
+                Les ordres déjà passés sont conservés, sauf pour la recherche, dont les affectations sont remplacées.
+                <a target="_blank" href="https://ydomenjoud.github.io/test-interface-sheril/#/">Créer un schéma avec l'outil d'aide</a>
+            </p>
+        </article>
+    </section>
+
+    <!-- à droite (le reste) : informations -->
+    <section class="card" style="flex: 1 1 0; min-width: 280px;">
+        <header><h2>Bonne chance, Commandant !</h2></header>
+        <article>
+            <p>Les différents ordres qui vous sont accessibles sont indiqués dans la fenêtre de gauche.</p>
+            <p>Ils sont énumérés <i class="important">dans l'ordre de résolution du tour</i>.
+                Ainsi, par exemple, les ordres de <i>déplacement de flotte</i> seront résolus après ceux consistant à <i>diviser une flotte</i>.</p>
+            <p>Pour passer un ordre, il vous suffit de cliquer sur le lien correspondant et de remplir les différents champs proposés.
+                Une aide succincte est disponible pour chaque ordre, et elle est normalement suffisante pour débuter sans lire les règles.</p>
+            <p>Vous pouvez passer vos ordres en une ou en plusieurs fois, de jeudi à mercredi 20h.
+                Par contre, les ordres passés après mercredi 20h ne seront plus pris en compte avant le prochain tour.</p>
+        </article>
+    </section>
+</div>
 
 
 <?PHP
